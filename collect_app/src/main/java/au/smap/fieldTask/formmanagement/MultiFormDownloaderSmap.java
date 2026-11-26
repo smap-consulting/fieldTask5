@@ -209,7 +209,10 @@ public class MultiFormDownloaderSmap {
         if (fileResult != null && fileResult.file.exists()) {
             String md5Hash = Md5.getMd5Hash(fileResult.file);
             if (md5Hash != null) {
-                formsRepository.deleteByMd5Hash(md5Hash);
+                Form form = formsRepository.getOneByMd5Hash(md5Hash);
+                if (form != null) {
+                    formsRepository.delete(form.getDbId());
+                }
             }
         }
 

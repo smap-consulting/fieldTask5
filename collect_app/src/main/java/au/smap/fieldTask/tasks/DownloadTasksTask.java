@@ -700,10 +700,9 @@ public class DownloadTasksTask extends AsyncTask<Void, String, HashMap<String, S
                         instances,
                         "",
                         null,
-                        true,
                         null,
                         Collect.getInstance().getString(org.odk.collect.strings.R.string.success),
-                        () -> kotlin.Unit.INSTANCE,
+                        () -> false,
                         (current, total) -> {
                             if (mStateListener instanceof InstanceUploaderListener) {
                                 ((InstanceUploaderListener) mStateListener).progressUpdate(current, total);

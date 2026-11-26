@@ -48,7 +48,6 @@ dependencies {
     testImplementation(project(":fragments-test"))
     testImplementation(project(":androidtest"))
     testImplementation(project(":test-shared"))
-    testImplementation(project(":strings"))
     testImplementation(libs.androidxTestExtJunit)
     testImplementation(libs.androidxTestEspressoCore)
     testImplementation(libs.androidxTestEspressoIntents)

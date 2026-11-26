@@ -11,6 +11,7 @@ import org.odk.collect.async.OngoingWorkListener
 import org.odk.collect.entities.LocalEntityUseCases
 import org.odk.collect.entities.server.EntitySource
 import org.odk.collect.entities.storage.EntitiesRepository
+import org.odk.collect.entities.storage.getLastUpdateTime
 import org.odk.collect.forms.Form
 import org.odk.collect.forms.FormSource
 import org.odk.collect.forms.FormSourceException
@@ -117,21 +118,22 @@ object ServerFormUseCases {
     }
 
     @JvmStatic
-    fun copySavedFileFromPreviousFormVersionIfExists(
+    fun copySavedFileFromPreviousFormVersion(
         formsRepository: FormsRepository,
-        formId: String,
-        mediaDirPath: String
+        form: Form,
     ) {
-        val lastSavedFile: File? = formsRepository
-            .getAllByFormId(formId)
+        val allForms = formsRepository.getAllByFormId(form.formId)
+        val previousVersions = allForms.filterNot { it.dbId == form.dbId }
+        val lastSavedFile: File? = previousVersions
             .maxByOrNull { form -> form.date }
             ?.let {
                 File(it.formMediaPath, FileUtils.LAST_SAVED_FILENAME)
             }
 
-        if (lastSavedFile != null && lastSavedFile.exists()) {
-            File(mediaDirPath).mkdir()
-            FileUtils.copyFile(lastSavedFile, File(mediaDirPath, FileUtils.LAST_SAVED_FILENAME))
+        val destination = File(form.formMediaPath, FileUtils.LAST_SAVED_FILENAME)
+        if (lastSavedFile != null && lastSavedFile.exists() && !destination.exists()) {
+            File(form.formMediaPath).mkdir()
+            FileUtils.copyFile(lastSavedFile, destination)
         }
     }
 
@@ -144,18 +146,20 @@ object ServerFormUseCases {
         tempMediaPath: String,
         tempDir: File,
         entitiesRepository: EntitiesRepository,
-        entitySource: EntitySource,
         stateListener: OngoingWorkListener
-    ): MediaFilesDownloadResult {
+    ): MediaFilesDownload {
         var newAttachmentsDownloaded = false
-        var entitiesDownloaded = false
-
         val tempMediaDir = File(tempMediaPath).also { it.mkdir() }
 
-        val existingForm = formsRepository.getAllByFormIdAndVersion(formToDownload.formId, formToDownload.formVersion).firstOrNull()
-        val allFormVersionsSorted = formsRepository.getAllByFormId(formToDownload.formId).sortedByDescending { it.date }
+        val existingForm = formsRepository.getAllByFormIdAndVersion(
+            formToDownload.formId,
+            formToDownload.formVersion
+        ).firstOrNull()
+        val allFormVersionsSorted =
+            formsRepository.getAllByFormId(formToDownload.formId).sortedByDescending { it.date }
         val currentOrLastFormVersion = existingForm ?: allFormVersionsSorted.firstOrNull()
 
+        val entityLists = mutableListOf<EntityListDownload>()
         formToDownload.manifest!!.mediaFiles.forEachIndexed { i, mediaFile ->
             stateListener.progressUpdate(i + 1)
 
@@ -163,56 +167,17 @@ object ServerFormUseCases {
 
             val isEntityList = mediaFile.type != null
             if (isEntityList) {
-                val entityListName = getEntityListFromFileName(mediaFile)
+                val entityListName = getListNameFromMediaFile(mediaFile)
                 val localEntityList = entitiesRepository.getList(entityListName)
-
-                entitiesDownloaded = true
 
                 if (localEntityList == null || mediaFile.hash != localEntityList.hash) {
                     newAttachmentsDownloaded = true
                     downloadMediaFile(formSource, mediaFile, tempMediaFile, tempDir, stateListener)
 
-                    LocalEntityUseCases.updateLocalEntitiesFromServer(
-                        entityListName,
-                        tempMediaFile,
-                        entitiesRepository,
-                        mediaFile
-                    )
+                    entityLists += EntityListDownload.Update(mediaFile, tempMediaFile)
                 } else {
-                    val existingForm = formsRepository.getAllByFormIdAndVersion(
-                        formToDownload.formId,
-                        formToDownload.formVersion
-                    ).getOrNull(0)
-
-                    if (existingForm != null) {
-                        val entityListLastUpdated = localEntityList.lastUpdated
-                        if (entityListLastUpdated != null && entityListLastUpdated > existingForm.getLastUpdated()) {
-                            newAttachmentsDownloaded = true
-                        }
-                    }
+                    entityLists += EntityListDownload.Skipped(mediaFile)
                 }
-
-                /**
-                 * Ensures local offline Entities are cleaned up when they have been deleted on the server.
-                 *
-                 * Normally this cleanup is triggered during sync as part of a full update with the server
-                 * whenever the Entity list hash from Central changes.
-                 * However, there is a case where the hash stays the same:
-                 *  - a sync happens and the current hash is stored,
-                 *  - an Entity is created locally and a form is uploaded, creating the Entity on the server,
-                 *  - the Entity is then deleted on the server,
-                 *  - another sync occurs, but the hash is the same as the stored one because the list
-                 *    contents are identical to before the local Entity was added.
-                 *
-                 * In this case, the usual hash-based update will not detect the deletion. Collect must
-                 * use the integrityUrl to check for missing Entities and remove them locally.
-                 */
-                LocalEntityUseCases.cleanUpDeletedOfflineEntities(
-                    entityListName,
-                    entitiesRepository,
-                    entitySource,
-                    mediaFile
-                )
             } else {
                 val existingFile = searchForExistingMediaFile(currentOrLastFormVersion, mediaFile)
                 if (existingFile != null) {
@@ -250,7 +215,80 @@ object ServerFormUseCases {
             }
         }
 
-        return MediaFilesDownloadResult(newAttachmentsDownloaded, entitiesDownloaded)
+        return MediaFilesDownload(tempMediaPath, newAttachmentsDownloaded, entityLists)
+    }
+
+    @JvmStatic
+    fun ingestEntityListsFromDownload(
+        mediaFilesDownload: MediaFilesDownload,
+        entitiesRepository: EntitiesRepository,
+        entitySource: EntitySource,
+    ) {
+        mediaFilesDownload.entityLists.forEach { entityListDownload ->
+            if (entityListDownload is EntityListDownload.Update) {
+                LocalEntityUseCases.updateLocalEntitiesFromServer(
+                    entityListDownload.listName,
+                    entityListDownload.file,
+                    entitiesRepository,
+                    entityListDownload.mediaFile
+                )
+
+                entityListDownload.file.delete()
+            }
+
+            /*
+             * We automatically delete online entities that no longer appear in the list in
+             * updateLocalEntitiesFromServer above, but entities can end up being deleted between
+             * syncs:
+             *  1. a sync happens
+             *  2. an Entity is created locally and a form is uploaded, creating the Entity on the server
+             *  3. the Entity is then deleted on the server
+             *  4. another sync occurs
+             *
+             * In this case, Collect must use the integrityUrl to check for missing Entities
+             * and remove them locally as the offline entity will never be marked as online and
+             * so will never get deleted.
+             */
+            LocalEntityUseCases.cleanUpDeletedOfflineEntities(
+                entityListDownload.listName,
+                entitiesRepository,
+                entitySource,
+                entityListDownload.mediaFile
+            )
+        }
+    }
+
+    fun updateForm(
+        formFileDownload: FormFileDownload.Existing,
+        mediaFilesDownload: MediaFilesDownload,
+        entitiesRepository: EntitiesRepository,
+        formsRepository: FormsRepository,
+        time: Long
+    ): Form {
+        val existingForm = formFileDownload.form
+        val formBuilder = Form.Builder(existingForm)
+
+        val attachmentUpdateTime = if (mediaFilesDownload.newAttachmentsDownloaded) time else null
+        val entityLists = mediaFilesDownload.entityLists.map { it.listName }
+        if (entityLists.isNotEmpty()) {
+            formBuilder.usesEntities(true)
+        }
+
+        val entityListUpdate = entitiesRepository.getLastUpdateTime(entityLists)
+        val entityListUpdateTime =
+            if (entityListUpdate != null && entityListUpdate > existingForm.getLastUpdated()) {
+                entityListUpdate
+            } else {
+                null
+            }
+
+        val latestUpdateTime = listOfNotNull(attachmentUpdateTime, entityListUpdateTime).maxOrNull()
+        if (latestUpdateTime != null) {
+            formBuilder.lastDetectedAttachmentsUpdateDate(latestUpdateTime)
+        }
+
+        formBuilder.deleted(false)
+        return formsRepository.save(formBuilder.build())
     }
 
     private fun downloadMediaFile(
@@ -274,14 +312,11 @@ object ServerFormUseCases {
         entitiesRepository: EntitiesRepository
     ) {
         val isCsv = mediaFile.filename.endsWith(".csv")
-        val mostLikelyInstanceId = getEntityListFromFileName(mediaFile)
+        val mostLikelyInstanceId = getListNameFromMediaFile(mediaFile)
         if (isCsv && entitiesRepository.getList(mostLikelyInstanceId) != null) {
             Analytics.setUserProperty("HasEntityListCollision", "true")
         }
     }
-
-    private fun getEntityListFromFileName(mediaFile: MediaFile) =
-        mediaFile.filename.substringBefore(".csv")
 
     private fun searchForExistingMediaFile(
         currentOrLastFormVersion: Form?,
@@ -316,19 +351,35 @@ object ServerFormUseCases {
             return false
         }
 
-        val localMediaHashes = FormUtils.getMediaFiles(existingForm)
-            .map { it.getMd5Hash() }
-            .toSet()
+        val localHashesByName = FormUtils.getMediaFiles(existingForm)
+            .associate { it.name to it.getMd5Hash() }
 
         return newMediaFiles.any {
-            !it.filename.endsWith(".zip") && it.hash !in localMediaHashes
+            val matchingFileHash = localHashesByName[it.filename]
+            !it.filename.endsWith(".zip") && matchingFileHash != it.hash
         }
     }
 }
 
-class EntityListUpdateException(cause: Throwable) : Exception(cause)
-
-data class MediaFilesDownloadResult(
+data class MediaFilesDownload(
+    val tempMediaPath: String,
     val newAttachmentsDownloaded: Boolean,
-    val entitiesDownloaded: Boolean
+    val entityLists: List<EntityListDownload>
 )
+
+sealed class FormFileDownload {
+    data class New(val file: File, val hash: String) : FormFileDownload()
+    data class Existing(val form: Form) : FormFileDownload()
+}
+
+sealed class EntityListDownload {
+    abstract val mediaFile: MediaFile
+    val listName: String by lazy { getListNameFromMediaFile(mediaFile) }
+
+    data class Update(override val mediaFile: MediaFile, val file: File) : EntityListDownload()
+    data class Skipped(override val mediaFile: MediaFile) : EntityListDownload()
+}
+
+private fun getListNameFromMediaFile(mediaFile: MediaFile): String {
+    return mediaFile.filename.substringBefore(".csv")
+}

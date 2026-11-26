@@ -9,6 +9,7 @@ import org.odk.collect.android.utilities.Appearances
 import org.odk.collect.android.utilities.FormEntryPromptUtils
 import org.odk.collect.android.widgets.interfaces.SelectChoiceLoader
 import org.odk.collect.android.widgets.utilities.BindAttributes
+import org.odk.collect.android.widgets.utilities.GeoWidgetUtils
 import org.odk.collect.android.widgets.utilities.HistoryMapUtils
 import org.odk.collect.android.widgets.utilities.WidgetAnswerDialogFragment
 import org.odk.collect.async.DispatcherProvider
@@ -23,9 +24,9 @@ class GeoPointMapDialogFragment(
     private val dispatcherProvider: DispatcherProvider
 ) :
     WidgetAnswerDialogFragment<GeoPointMapFragment>(
-        GeoPointMapFragment::class,
-        viewModelFactory
-    ) {
+            GeoPointMapFragment::class,
+            viewModelFactory
+        ) {
 
     override fun onCreateFragment(
         prompt: FormEntryPrompt,
@@ -49,7 +50,7 @@ class GeoPointMapDialogFragment(
                 .toBoolean()
 
         val inputPoint = when (val answer = prompt.answerValue) {
-            is GeoPointData -> answer.toMapPoint()
+            is GeoPointData -> answer.toMapPoint().takeIf { GeoWidgetUtils.isWithinMapBounds(it) }
             null -> null
             else -> throw IllegalArgumentException()
         }

@@ -20,17 +20,15 @@ interface LocationTracker {
      * @param updateInterval requested (not guaranteed) interval for location updates
      */
     fun start(
-        retainMockAccuracy: Boolean,
+        retainMockAccuracy: Boolean = false,
         updateInterval: Long? = null,
-        notification: Boolean = true
+        background: Boolean = true
     )
 
-    fun start(retainMockAccuracy: Boolean) = start(retainMockAccuracy, null)
-    fun start(updateInterval: Long?) = start(false, updateInterval)
-    fun start() = start(false, null)
+    fun start() = start(false, null, true) // smap - for Java callers
 
     /**
-     * Stops tracking location. Does not reset the value returned by [LocationTracker.getCurrentLocation].
+     * Stops tracking location. Resets the value returned by [LocationTracker.getCurrentLocation].
      */
     fun stop()
 }
@@ -40,15 +38,15 @@ fun LocationTracker.getCurrentLocation(): Location? {
 }
 
 fun LocationTracker.bindToLifecycle(
-    lifecycleOwner: LifecycleOwner,
-    retainMockAccuracy: Boolean = false
+    lifecycle: LifecycleOwner,
+    retainMockAccuracy: Boolean = false // smap
 ) {
-    lifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+    lifecycle.lifecycle.addObserver(object : DefaultLifecycleObserver {
         override fun onResume(owner: LifecycleOwner) {
             start(
                 retainMockAccuracy = retainMockAccuracy,
                 updateInterval = null,
-                notification = false
+                background = false
             )
         }
 

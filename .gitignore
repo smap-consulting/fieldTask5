@@ -59,6 +59,9 @@ robolectric-deps/
 
 apks
 
+# Empty side effect of writing dependency locks
+settings-gradle.lockfile
+
 # Smap
 secrets.properties
 google-services.json

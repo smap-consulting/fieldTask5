@@ -14,6 +14,9 @@ import org.odk.collect.entities.storage.Entity
 import org.odk.collect.entities.storage.findEntityById
 import org.odk.collect.forms.MediaFile
 import org.odk.collect.shared.debug.DebugLogger
+import org.odk.collect.shared.result.onError
+import org.odk.collect.shared.result.onSuccess
+import timber.log.Timber
 import java.io.File
 import java.util.UUID
 
@@ -28,10 +31,15 @@ object LocalEntityUseCases {
         formEntities?.entities?.forEach { formEntity ->
             if (formEntity.id.isV4UUID()) {
                 when (formEntity.action) {
-                    EntityAction.CREATE -> saveNewEntity(formEntity, entitiesRepository, debugLogger)
+                    EntityAction.CREATE -> saveNewEntity(
+                        formEntity,
+                        entitiesRepository,
+                        debugLogger
+                    )
 
                     EntityAction.UPDATE -> {
-                        val existing = entitiesRepository.findEntityById(formEntity.dataset, formEntity.id)
+                        val existing =
+                            entitiesRepository.findEntityById(formEntity.dataset, formEntity.id)
                         if (existing != null) {
                             saveUpdatedEntity(formEntity, existing, entitiesRepository)
                         } else {
@@ -40,7 +48,8 @@ object LocalEntityUseCases {
                     }
 
                     EntityAction.UPSERT -> {
-                        val existing = entitiesRepository.findEntityById(formEntity.dataset, formEntity.id)
+                        val existing =
+                            entitiesRepository.findEntityById(formEntity.dataset, formEntity.id)
                         if (existing == null) {
                             saveNewEntity(formEntity, entitiesRepository, debugLogger)
                         } else {
@@ -180,11 +189,16 @@ object LocalEntityUseCases {
 
         val integrityUrl = mediaFile.integrityUrl
         if (integrityUrl != null && offlineLocalEntities.isNotEmpty()) {
-            entitySource.fetchDeletedStates(integrityUrl, offlineLocalEntities.map { it.id })
-                .forEach {
-                    if (it.second) {
-                        entitiesRepository.delete(list, it.first)
+            entitySource
+                .fetchDeletedStates(integrityUrl, offlineLocalEntities.map { it.id })
+                .onSuccess { deletedIds ->
+                    deletedIds.forEach {
+                        if (it.second) {
+                            entitiesRepository.delete(list, it.first)
+                        }
                     }
+                }.onError {
+                    Timber.e(it)
                 }
         }
     }

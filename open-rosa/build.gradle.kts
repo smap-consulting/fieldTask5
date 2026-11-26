@@ -47,7 +47,6 @@ dependencies {
     implementation(project(":shared"))
     implementation(project(":forms"))
 
-    implementation(libs.kotlinStdlib)
     implementation(libs.timber)
     implementation(libs.okHttp)
     implementation(libs.okHttpDigest)
@@ -61,6 +60,7 @@ dependencies {
         exclude(group = "org.hamcrest", module = "hamcrest-all")
     }
 
+    testImplementation(project(":test-shared"))
     testImplementation(libs.junit)
     testImplementation(libs.hamcrest)
     testImplementation(libs.okhttp3Mockwebserver)

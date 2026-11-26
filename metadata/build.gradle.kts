@@ -26,6 +26,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    packaging {
+        resources {
+            pickFirsts += "META-INF/FastDoubleParser-LICENSE"
+        }
+    }
 }
 
 dependencies {
@@ -39,7 +45,6 @@ dependencies {
         exclude(group = "joda-time")
         exclude(group = "org.hamcrest", module = "hamcrest-all")
     }
-    implementation(libs.timber)
 
     testImplementation(libs.hamcrest)
     testImplementation(libs.junit)

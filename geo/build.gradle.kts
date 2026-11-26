@@ -27,6 +27,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    packaging {
+        resources {
+            pickFirsts += "META-INF/FastDoubleParser-LICENSE"
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -55,11 +61,9 @@ dependencies {
     implementation(project(":maps"))
     implementation(project(":material"))
     implementation(project(":web-page"))
-    implementation(libs.kotlinStdlib)
     implementation(libs.androidxAppcompat)
     implementation(libs.androidxLifecycleLivedataKtx)
-    implementation(libs.timber)
-    implementation(libs.playServicesLocation)
+    implementation(libs.timber) // smap - GeoCompoundActivity
     implementation(libs.androidxFragmentKtx)
     implementation(libs.dagger)
     ksp(libs.daggerCompiler)
@@ -71,14 +75,13 @@ dependencies {
     val composeBom = platform(libs.androidxComposeBom)
     implementation(composeBom)
     implementation(libs.androidXComposeMaterial)
-    implementation(libs.androidXComposeMaterialIcons)
+    implementation(libs.androidXComposeMaterialIconsExtended)
     implementation(libs.androidXComposePreview)
     debugImplementation(libs.androidXComposeTooling)
 
     debugImplementation(project(":fragments-test"))
     testImplementation(project(":fragments-test"))
     testImplementation(project(":androidtest"))
-    testImplementation(project(":settings"))
     testImplementation(project(":test-shared"))
     testImplementation(libs.junit)
     testImplementation(libs.hamcrest)

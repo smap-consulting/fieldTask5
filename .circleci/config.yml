@@ -1,25 +1,25 @@
 # This config and the the Gradle flags/opts are based on: https://circleci.com/docs/2.0/language-android/
 # and https://support.circleci.com/hc/en-us/articles/360021812453
 
-version: 2
+version: 2.1
 
 references:
   android_config_small: &android_config_small
     working_directory: ~/work
     docker:
-      - image: cimg/android:2026.02
+      - image: cimg/android:2026.07
     resource_class: small
 
   android_config: &android_config
     working_directory: ~/work
     docker:
-      - image: cimg/android:2026.02
+      - image: cimg/android:2026.07
     resource_class: large
 
   android_config_large: &android_config_large
     working_directory: ~/work
     docker:
-      - image: cimg/android:2026.02
+      - image: cimg/android:2026.07
     resource_class: xlarge
 
   gcloud_config: &gcloud_config
@@ -257,7 +257,6 @@ jobs:
             if [[ -n "$GOOGLE_MAPS_API_KEY" ]]; then \
               echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" >> secrets.properties
               echo "MAPBOX_ACCESS_TOKEN=$MAPBOX_ACCESS_TOKEN" >> secrets.properties
-              echo "MAPBOX_DOWNLOADS_TOKEN=$MAPBOX_DOWNLOADS_TOKEN" >> secrets.properties
             fi
 
       - run:
@@ -266,12 +265,7 @@ jobs:
 
       - run:
           name: Check APK size hasn't increased
-          command: |
-            if [[ -n "$GOOGLE_MAPS_API_KEY" ]]; then \
-              ./check-size.sh 20447232
-            else
-              ./check-size.sh 11010048
-            fi
+          command: ./check-size.sh 18350080
 
       - run:
           name: Copy APK to predictable path for artifact storage

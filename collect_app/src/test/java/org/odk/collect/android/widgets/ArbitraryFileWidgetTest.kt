@@ -1,9 +1,12 @@
 package org.odk.collect.android.widgets
 
+import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.javarosa.core.model.Constants
@@ -38,7 +41,7 @@ class ArbitraryFileWidgetTest : FileWidgetTest<ArbitraryFileWidget>() {
         whenever(it.isAudioFile(any())).thenReturn(true)
     }
     private val questionMediaManager = FakeQuestionMediaManager()
-    private val mediaWidgetAnswerViewModel = MediaWidgetAnswerViewModel(mock(), questionMediaManager, mediaUtils)
+    private val mediaWidgetAnswerViewModel = MediaWidgetAnswerViewModel(mock(), questionMediaManager, mediaUtils, mock(), mock())
     private val dependencies = QuestionWidget.Dependencies(
         null,
         mediaWidgetAnswerViewModel
@@ -91,6 +94,19 @@ class ArbitraryFileWidgetTest : FileWidgetTest<ArbitraryFileWidget>() {
         createWidget()
         composeRule.onNodeWithClickLabel(activity.getString(string.choose_file)).performClick()
         verify(mediaUtils).pickFile(activity, "*/*", ApplicationConstants.RequestCodes.ARBITRARY_FILE_CHOOSER)
+    }
+
+    @Test
+    fun `Long-pressing the button and the answer shows the context menu`() {
+        formEntryPrompt = MockFormEntryPromptBuilder(formEntryPrompt)
+            .withAnswer(StringData(initialAnswer.displayText))
+            .build()
+        val widget = createWidget()
+
+        composeRule.onNodeWithClickLabel(activity.getString(string.choose_file)).performTouchInput { longClick() }
+        composeRule.onNodeWithText(initialAnswer.displayText).performTouchInput { longClick() }
+
+        assertThat(viewsWithShownContextMenu, equalTo(listOf<View>(widget, widget)))
     }
 
     @Test

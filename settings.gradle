@@ -43,4 +43,4 @@ include ':mobile-device-management'
 include ':timedgrid'
 
 apply from: 'secrets.gradle'
-include ':mapbox'
+include ':maplibre'

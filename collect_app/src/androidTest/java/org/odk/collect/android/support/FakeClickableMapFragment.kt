@@ -14,6 +14,7 @@ import org.odk.collect.maps.traces.PolygonDescription
 class FakeClickableMapFragment : Fragment(), MapFragment {
 
     private var idCounter = 1
+    private val markers = mutableMapOf<Int, MarkerDescription>()
     private var featureClickListener: MapFragment.FeatureListener? = null
 
     override fun init(
@@ -48,12 +49,11 @@ class FakeClickableMapFragment : Fragment(), MapFragment {
         featureId: Int,
         markerDescription: MarkerDescription
     ) {
-
     }
 
     override fun addMarkers(markers: List<MarkerDescription>): List<Int> {
-        return markers.map {
-            idCounter++
+        return markers.map { marker ->
+            idCounter++.also { id -> this.markers[id] = marker }
         }
     }
 
@@ -82,21 +82,25 @@ class FakeClickableMapFragment : Fragment(), MapFragment {
         featureId: Int,
         circleDescription: CircleDescription
     ) {
-
     }
 
     override fun getPolyPoints(featureId: Int): MutableList<MapPoint> {
         return mutableListOf()
     }
 
-    override fun appendPointToPolyLine(featureId: Int, point: MapPoint) {}
+    override fun appendPointToPolyLine(featureId: Int, point: MapPoint) {} // smap
 
-    override fun removePolyLineLastPoint(featureId: Int) {}
+    override fun removePolyLineLastPoint(featureId: Int) {} // smap
 
-    override fun removeFeature(featureId: Int) {}
+    override fun removeFeature(featureId: Int) {} // smap
 
-    override fun clearFeatures() {}
-    override fun clearFeatures(ids: List<Int>) {}
+    override fun clearFeatures() {
+        markers.clear()
+    }
+
+    override fun clearFeatures(ids: List<Int>) {
+        markers.keys.removeAll(ids.toSet())
+    }
 
     override fun setClickListener(listener: MapFragment.PointListener?) {}
 
@@ -112,7 +116,11 @@ class FakeClickableMapFragment : Fragment(), MapFragment {
         return false
     }
 
-    fun clickOnFeature(featureId: Int) {
+    fun clickOnFeatureAt(latitude: Double, longitude: Double) {
+        val featureId = markers.entries.single {
+            it.value.point.latitude == latitude && it.value.point.longitude == longitude
+        }.key
+
         var done = false
 
         Handler(Looper.getMainLooper()).post {

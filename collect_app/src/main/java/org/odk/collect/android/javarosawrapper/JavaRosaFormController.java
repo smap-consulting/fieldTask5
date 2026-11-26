@@ -371,6 +371,44 @@ public class JavaRosaFormController implements FormController {
         return indexIsInFieldList(getFormIndex());
     }
 
+    // smap - kept while on javarosa 6 (upstream uses FormEntryPrompt.getRequiredText from javarosa 7)
+    public String getQuestionPromptRequiredText(FormIndex index) {
+        // look for the text under the requiredMsg bind attribute
+        String constraintText = getBindAttribute(index, XFormParser.NAMESPACE_JAVAROSA,
+                "requiredMsg");
+        if (constraintText != null) {
+            XPathExpression xpathRequiredMsg;
+            try {
+                xpathRequiredMsg = XPathParseTool.parseXPath("string(" + constraintText + ")");
+            } catch (Exception e) {
+                // Expected in probably most cases.
+                // This is a string literal, so no need to evaluate anything.
+                return constraintText;
+            }
+
+            if (xpathRequiredMsg != null) {
+                try {
+                    FormDef form = formEntryController.getModel().getForm();
+                    TreeElement treeElement = form.getMainInstance().resolveReference(
+                            index.getReference());
+                    EvaluationContext ec = new EvaluationContext(form.getEvaluationContext(),
+                            treeElement.getRef());
+                    Object value = xpathRequiredMsg.eval(form.getMainInstance(), ec);
+                    if (!value.equals("")) {
+                        return (String) value;
+                    }
+                    return null;
+                } catch (Exception e) {
+                    Timber.e(e, "Error evaluating a valid-looking required xpath ");
+                    return constraintText;
+                }
+            } else {
+                return constraintText;
+            }
+        }
+        return null;
+    }
+
     public boolean currentPromptIsQuestion() {
         return getEvent() == FormEntryController.EVENT_QUESTION
                 || ((getEvent() == FormEntryController.EVENT_GROUP
@@ -437,7 +475,7 @@ public class JavaRosaFormController implements FormController {
             }
             validationResult = new FailedValidationResult(index, status, errorMessage, org.odk.collect.strings.R.string.invalid_answer_error);
         } else if (status == FormEntryController.ANSWER_REQUIRED_BUT_EMPTY) {
-            errorMessage = getQuestionPromptRequiredText(index);
+            errorMessage = getQuestionPromptRequiredText(index); // smap - javarosa 6 has no FormEntryPrompt.getRequiredText()
             if (errorMessage == null) {
                 errorMessage = getQuestionPrompt(index).getSpecialFormQuestionText("requiredMsg");
             }
@@ -857,43 +895,6 @@ public class JavaRosaFormController implements FormController {
 
     public boolean currentCaptionPromptIsQuestion() {
         return getCaptionPrompt().getFormElement() instanceof QuestionDef;
-    }
-
-    public String getQuestionPromptRequiredText(FormIndex index) {
-        // look for the text under the requiredMsg bind attribute
-        String constraintText = getBindAttribute(index, XFormParser.NAMESPACE_JAVAROSA,
-                "requiredMsg");
-        if (constraintText != null) {
-            XPathExpression xpathRequiredMsg;
-            try {
-                xpathRequiredMsg = XPathParseTool.parseXPath("string(" + constraintText + ")");
-            } catch (Exception e) {
-                // Expected in probably most cases.
-                // This is a string literal, so no need to evaluate anything.
-                return constraintText;
-            }
-
-            if (xpathRequiredMsg != null) {
-                try {
-                    FormDef form = formEntryController.getModel().getForm();
-                    TreeElement treeElement = form.getMainInstance().resolveReference(
-                            index.getReference());
-                    EvaluationContext ec = new EvaluationContext(form.getEvaluationContext(),
-                            treeElement.getRef());
-                    Object value = xpathRequiredMsg.eval(form.getMainInstance(), ec);
-                    if (!value.equals("")) {
-                        return (String) value;
-                    }
-                    return null;
-                } catch (Exception e) {
-                    Timber.e(e, "Error evaluating a valid-looking required xpath ");
-                    return constraintText;
-                }
-            } else {
-                return constraintText;
-            }
-        }
-        return null;
     }
 
     public FormEntryCaption[] getGroupsForIndex(FormIndex index) {

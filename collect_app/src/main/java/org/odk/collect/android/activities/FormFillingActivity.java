@@ -163,8 +163,7 @@ import org.odk.collect.android.utilities.InstancesRepositoryProvider;
 import org.odk.collect.android.utilities.MediaUtils;
 import org.odk.collect.android.utilities.SavepointsRepositoryProvider;
 import org.odk.collect.android.utilities.SoftKeyboardController;
-import org.odk.collect.android.widgets.GeoShapeWidget;
-import org.odk.collect.android.widgets.GeoTraceWidget;
+import org.odk.collect.android.widgets.geo.GeoPolyWidget;
 import org.odk.collect.android.widgets.MediaWidgetAnswerViewModel;
 import org.odk.collect.android.widgets.QuestionWidget;
 import org.odk.collect.android.widgets.datetime.DateTimeWidget;
@@ -195,6 +194,7 @@ import org.odk.collect.externalapp.ExternalAppUtils;
 import org.odk.collect.forms.Form;
 import org.odk.collect.forms.instances.Instance;
 import org.odk.collect.location.LocationClient;
+import org.odk.collect.maps.layers.ReferenceLayerRepository;
 import org.odk.collect.material.MaterialProgressDialogFragment;
 import org.odk.collect.metadata.PropertyManager;
 import org.odk.collect.permissions.PermissionListener;
@@ -385,6 +385,9 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
     public ProjectDependencyModuleFactory projectDependencyModuleFactory;
 
     @Inject
+    public ReferenceLayerRepository referenceLayerRepository;
+
+    @Inject
     public SoftKeyboardController softKeyboardController;
 
     private final LocationProvidersReceiver locationProvidersReceiver = new LocationProvidersReceiver();
@@ -466,7 +469,8 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
                 new HtmlPrinter(),
                 instancesDataService,
                 changeLockProvider,
-                projectDependencyModuleFactory
+                projectDependencyModuleFactory,
+                referenceLayerRepository
         );
 
         DefaultDispatcherProvider dispatcherProvider = new DefaultDispatcherProvider();
@@ -479,6 +483,7 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
                 .forClass(GeoPolyDialogFragment.class, () -> new GeoPolyDialogFragment(viewModelFactory, dispatcherProvider))
                 .forClass(GeoPointMapDialogFragment.class, () -> new GeoPointMapDialogFragment(viewModelFactory, dispatcherProvider))
                 .forClass(RangePickerDialogFragment.class, () -> new RangePickerDialogFragment(viewModelFactory))
+                .forClass(ChangesReasonPromptDialogFragment.class, () -> new ChangesReasonPromptDialogFragment(viewModelFactory))
                 .build());
 
         getSupportFragmentManager().setFragmentResultListener(REQUEST_DELETE_REPEAT, this, (requestKey, result) -> deleteGroup());
@@ -860,7 +865,7 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
             if (!allowMovingBackwards) {
                 FormController formController = getFormController();
                 if (formController != null) {
-                    new SaveFormIndexTask(this, formController.getFormIndex(), formController.getInstanceFile()).execute();
+                    new SaveFormIndexTask(this, formController.getXPath(formController.getFormIndex()), formController.getInstanceFile()).execute();
                 }
             }
         } catch (Exception e) {
@@ -1064,7 +1069,7 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
      * Clears the answer on the screen.
      */
     private void clearAnswer(QuestionWidget qw) {
-        if (qw instanceof GeoTraceWidget || qw instanceof GeoShapeWidget) {
+        if (qw instanceof GeoPolyWidget) {
             formEntryViewModel.answerQuestion(qw.getFormEntryPrompt().getIndex(), null);
         } else if (qw.getAnswer() != null || qw instanceof DateTimeWidget) {
             qw.clearAnswer();

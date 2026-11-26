@@ -22,6 +22,10 @@ import android.widget.Toast;
 
 import org.javarosa.core.model.SelectChoice;
 import org.javarosa.core.model.condition.EvaluationContext;
+import org.javarosa.core.model.data.IAnswerData;
+import org.javarosa.core.model.data.MultipleItemsData;
+import org.javarosa.core.model.data.SelectOneData;
+import org.javarosa.core.model.data.helper.Selection;
 import org.javarosa.core.model.instance.FormInstance;
 import org.javarosa.form.api.FormEntryCaption;
 import org.javarosa.form.api.FormEntryPrompt;
@@ -38,6 +42,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -176,6 +181,7 @@ public final class ExternalDataUtil {
             XPathFuncExpr xpathfuncexpr, FormController formController) throws FileNotFoundException {
         ArrayList<SelectChoice> returnedChoices = new ArrayList<>();        // smap
         try {
+            List<Selection> selections = getSelections(formEntryPrompt.getAnswerValue());
             List<SelectChoice> selectChoices = formEntryPrompt.getSelectChoices();
             if (!containsConfigurationChoice(selectChoices)) {
                 String filePath = getFilePath(xpathfuncexpr, formController);
@@ -186,6 +192,7 @@ public final class ExternalDataUtil {
                 String value = selectChoice.getValue();
                 if (isAnInteger(value)) {
                     // treat this as a static choice
+                    attachChoiceToSelectionIfMatch(selections, selectChoice);
                     returnedChoices.add(selectChoice);
                 } else {
                     String displayColumns = formEntryPrompt.getSelectChoiceText(selectChoice);
@@ -221,6 +228,7 @@ public final class ExternalDataUtil {
                         @SuppressWarnings("unchecked")
                         List<SelectChoice> dynamicChoices = (ArrayList<SelectChoice>) eval;
                         for (SelectChoice dynamicChoice : dynamicChoices) {
+                            attachChoiceToSelectionIfMatch(selections, dynamicChoice);
                             returnedChoices.add(dynamicChoice);
                         }
                     } else {
@@ -270,6 +278,24 @@ public final class ExternalDataUtil {
 
             return returnedChoices;  // smap
             // throw new ExternalDataException(e.getMessage(), e);  // smap
+        }
+    }
+
+    private static List<Selection> getSelections(IAnswerData answer) {
+        if (answer instanceof SelectOneData) {
+            return Collections.singletonList((Selection) answer.getValue());
+        } else if (answer instanceof MultipleItemsData) {
+            return (List<Selection>) answer.getValue();
+        } else {
+            return Collections.emptyList();
+        }
+    }
+
+    private static void attachChoiceToSelectionIfMatch(List<Selection> selections, SelectChoice selectChoice) {
+        for (Selection selection : selections) {
+            if (selection.index == -1 && selection.getValue().equals(selectChoice.getValue())) {
+                selection.attachChoice(selectChoice);
+            }
         }
     }
 

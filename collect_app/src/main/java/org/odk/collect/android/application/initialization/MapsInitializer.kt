@@ -6,7 +6,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.gms.maps.MapView
-import org.odk.collect.android.application.MapboxClassInstanceCreator
 import org.odk.collect.android.geo.MapConfiguratorProvider
 import org.odk.collect.settings.SettingsProvider
 import org.odk.collect.settings.keys.ProjectKeys
@@ -18,18 +17,15 @@ class MapsInitializer @Inject constructor(
 ) {
 
     fun initialize() {
-        // smap - This has to stay on the main thread.  Building the map configurators loads the
-        // Mapbox native libraries and touches Mapbox classes, and Mapbox binds its schedulers to
-        // the thread that does so.  Doing it on a bare Thread with no Looper leaves the SDK
-        // unusable afterwards - "scheduler is not available for thread", telemetry fails to
-        // start, and a worker later aborts the process on an uncaught std::range_error.
+        // smap - Keep this on the main thread.  Building the map configurators touches native
+        // map SDK classes (this crashed the old Mapbox SDK when run on a bare Thread).
         // It was moved off the main thread to avoid an ANR from the Binder IPC in
         // isGooglePlayServicesAvailable; if that returns, defer this call rather than rethread it.
         resetToAvailableFramework()
         initializeFrameworks()
     }
 
-    fun initializeUIComponents(activity: FragmentActivity, fragmentContainer: Int) {
+    fun initializeUIComponents(activity: FragmentActivity) {
         if (!UI_COMPONENTS_INITIALIZED) {
             // smap - creating a MapView is what makes the Maps SDK read the renderer
             // preference, so the order relative to initializeFrameworks matters
@@ -41,16 +37,6 @@ class MapsInitializer @Inject constructor(
                     mapView.onDestroy()
                 }
             })
-
-            if (MapboxClassInstanceCreator.isMapboxAvailable()) {
-                activity.supportFragmentManager
-                    .beginTransaction()
-                    .add(
-                        fragmentContainer,
-                        MapboxClassInstanceCreator.createMapBoxInitializationFragment()
-                    )
-                    .commit()
-            }
 
             UI_COMPONENTS_INITIALIZED = true
         }

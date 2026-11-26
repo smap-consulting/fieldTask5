@@ -246,10 +246,9 @@ android {
 
     packaging {
         jniLibs {
-            // Without useLegacyPackaging, Mapbox native libraries (.so)
-            // can grow by several MB after upgrading to AGP 9, even if the Mapbox
-            // version itself hasn’t changed. Legacy packaging keeps them as built,
-            // avoiding extra padding, alignment, and ELF headers, which keeps the APK smaller.
+            // Without useLegacyPackaging, native libraries (.so) can grow by several MB
+            // after upgrading to AGP 9. Legacy packaging keeps them as built, avoiding
+            // extra padding and alignment, which keeps the APK smaller.
             useLegacyPackaging = true
         }
         resources {
@@ -257,20 +256,16 @@ android {
             excludes += ['META-INF/ASL-2.0.txt', 'META-INF/LGPL-3.0.txt']
 
             // Pick first occurrence of any files that cause conflicts
-            pickFirsts += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/services/com.fasterxml.jackson.core.JsonFactory', 'META-INF/services/com.fasterxml.jackson.core.ObjectCodec', 'META-INF/services/javax.ws.rs.ext.MessageBodyReader', 'META-INF/services/javax.ws.rs.ext.MessageBodyWriter', 'draftv4/schema', 'draftv3/schema']
+            pickFirsts += ['META-INF/DEPENDENCIES', 'META-INF/FastDoubleParser-LICENSE', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/services/com.fasterxml.jackson.core.JsonFactory', 'META-INF/services/com.fasterxml.jackson.core.ObjectCodec', 'META-INF/services/javax.ws.rs.ext.MessageBodyReader', 'META-INF/services/javax.ws.rs.ext.MessageBodyWriter', 'draftv4/schema', 'draftv3/schema']
         }
 
         // To ensure that ODK Collect is installable on all devices, we don't use
         // abiFilters to exclude any ABIs; but to keep the APK slim, we include
-        // the Mapbox native library only for 32-bit and 64-bit ARM devices and
+        // the MapLibre native library only for 32-bit and 64-bit ARM devices and
         // omit it for all X86 devices.
         if (!project.hasProperty("x86Libs")) {
-            exclude 'lib/x86/libmapbox-maps.so'
-            exclude 'lib/x86/libmapbox-common.so'
-            exclude 'lib/x86/libc++_shared.so'
-            exclude 'lib/x86_64/libmapbox-maps.so'
-            exclude 'lib/x86_64/libmapbox-common.so'
-            exclude 'lib/x86_64/libc++_shared.so'
+            exclude 'lib/x86/libmaplibre.so'
+            exclude 'lib/x86_64/libmaplibre.so'
         }
 
         /* Exclude large properties files used by BouncyCastle's Picnic implementation (which
@@ -314,14 +309,11 @@ configurations.all {
         cacheDynamicVersionsFor(0, 'seconds')
         cacheChangingModulesFor(0, 'seconds')
 
-        force 'org.objenesis:objenesis:2.6'
         force 'org.hamcrest:hamcrest:3.0'
 
         // smap - Force custom javarosa version to prevent upgrade to upstream version
         force 'org.getodk:javarosa:6.0.0-smap'
     }
-    
-    transitive = true
 }
 
 dependencies {
@@ -365,7 +357,7 @@ dependencies {
     implementation project(':mobile-device-management')
     implementation project(':timedgrid')
 
-    implementation project(':mapbox')
+    implementation project(':maplibre')
 
     implementation libs.androidxStartup
     implementation libs.androidxCoreKtx
@@ -397,7 +389,7 @@ dependencies {
         exclude group: "com.android.support"
     }
     implementation libs.myanmarCalendar
-    implementation files('libs/bikram-sambat-1.8.0.jar')
+    implementation files('libs/bikram-sambat-1.8.1.jar')
     implementation 'com.github.PhilJay:MPAndroidChart:v3.0.2'  // smap chart widgets
     implementation libs.commonsIo
     implementation (libs.opencsv) {
@@ -452,7 +444,7 @@ dependencies {
     implementation(composeBom)
     implementation(libs.androidXComposeMaterial)
     implementation(libs.androidXConstraintLayoutCompose)
-    implementation(libs.androidXComposeMaterialIcons)
+    implementation(libs.androidXComposeMaterialIconsExtended)
     implementation(libs.androidXComposePreview)
     implementation(libs.coil)
     implementation(libs.coil.gif)
@@ -503,7 +495,7 @@ dependencies {
     androidTestImplementation libs.hamcrest
 
     debugImplementation project(':fragments-test')
-    debugImplementation(project(':test-shared',)) {
+    debugImplementation(project(':test-shared')) {
         exclude group: 'org.robolectric' // Some tests in `collect_app` don't work with newer Robolectric
     }
 

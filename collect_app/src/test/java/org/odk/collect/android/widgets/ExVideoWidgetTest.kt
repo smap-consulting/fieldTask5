@@ -1,9 +1,12 @@
 package org.odk.collect.android.widgets
 
+import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.javarosa.core.model.Constants
@@ -29,12 +32,11 @@ import org.odk.collect.android.widgets.utilities.FileRequester
 import org.odk.collect.android.widgets.video.ExVideoWidget
 import org.odk.collect.androidshared.system.IntentLauncher
 import org.odk.collect.androidtest.onNodeWithClickLabel
+import org.odk.collect.shared.TempFiles
 import org.odk.collect.strings.R.string
 import org.robolectric.shadows.ShadowToast
-import org.odk.collect.shared.TempFiles
 import java.io.File
 import java.io.IOException
-
 class ExVideoWidgetTest : FileWidgetTest<ExVideoWidget>() {
     @get:Rule
     val composeRule = createAndroidComposeRule<WidgetTestActivity>()
@@ -43,7 +45,7 @@ class ExVideoWidgetTest : FileWidgetTest<ExVideoWidget>() {
     private var mediaUtils: MediaUtils = mock<MediaUtils>().apply {
         whenever(isVideoFile(any())).thenReturn(true)
     }
-    private val mediaWidgetAnswerViewModel = MediaWidgetAnswerViewModel(mock(), questionMediaManager, mediaUtils)
+    private val mediaWidgetAnswerViewModel = MediaWidgetAnswerViewModel(mock(), questionMediaManager, mediaUtils, mock(), mock())
     private val dependencies = QuestionWidget.Dependencies(
         null,
         mediaWidgetAnswerViewModel
@@ -116,6 +118,17 @@ class ExVideoWidgetTest : FileWidgetTest<ExVideoWidget>() {
         widget.clearAnswer()
         composeRule.onNodeWithClickLabel(activity.getString(string.launch_app)).assertIsDisplayed()
         composeRule.onNodeWithClickLabel(activity.getString(string.play_video)).assertDoesNotExist()
+    }
+
+    @Test
+    fun whenLongPressingButtonAndAnswer_shouldContextMenuBeShown() {
+        whenever(formEntryPrompt.getAnswerText()).thenReturn(initialAnswer.displayText)
+        val widget = createWidget()
+
+        composeRule.onNodeWithClickLabel(activity.getString(string.launch_app)).performTouchInput { longClick() }
+        composeRule.onNodeWithClickLabel(activity.getString(string.play_video)).performTouchInput { longClick() }
+
+        assertThat(viewsWithShownContextMenu, equalTo(listOf<View>(widget, widget)))
     }
 
     @Test

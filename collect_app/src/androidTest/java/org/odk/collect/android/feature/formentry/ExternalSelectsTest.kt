@@ -75,4 +75,31 @@ class ExternalSelectsTest {
             .swipeToNextQuestion("Choose a number")
             .assertText("File: $formsDirPath/dynamic_and_static_choices-media/numbers.csv is missing.")
     }
+
+    @Test // https://github.com/getodk/collect/issues/6801 and https://github.com/getodk/collect/issues/7387
+    fun searchFunctionWorksWellWithLastSaved() {
+        rule.startAtMainMenu()
+            // Fill out and finalize a form so that there is a last-saved instance
+            .copyForm("search-with-last-saved.xml", listOf("fruits.csv", "external_data.csv"))
+            .startBlankForm("Search with last-saved")
+            .clickOnText("Mango")
+            .clickOnText("One")
+            .clickOnText("Two")
+            .swipeToEndScreen()
+            .clickFinalize()
+
+            // Start a new form to verify that the answers from the previous one are retained
+            .startBlankForm("Search with last-saved")
+            .clickGoToArrow()
+            .assertAnswer("Mango")
+            .assertAnswer("One, Two")
+
+            // Change the answers in a field-list and verify no errors occur
+            .clickOnQuestion("Select fruit")
+            .clickOnText("Strawberries")
+            .clickOnText("Three")
+            .clickGoToArrow()
+            .assertAnswer("Strawberries")
+            .assertAnswer("One, Two, Three")
+    }
 }

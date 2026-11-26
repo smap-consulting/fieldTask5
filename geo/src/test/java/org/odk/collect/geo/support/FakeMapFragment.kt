@@ -187,7 +187,6 @@ class FakeMapFragment(private val ready: Boolean = false) : Fragment(), MapFragm
 
     override fun removeFeature(featureId: Int) {
         markers.remove(featureId)
-        markerIcons.remove(featureId)
         polyLines.remove(featureId)
         polygons.remove(featureId)
         featureIds.remove(featureId)

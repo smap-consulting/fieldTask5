@@ -20,8 +20,8 @@ import static java.util.Arrays.asList;
 import com.google.common.io.Files;
 
 import org.junit.Test;
-import org.odk.collect.android.formmanagement.metadata.FormMetadataParser;
 import org.odk.collect.android.formmanagement.ServerFormDetails;
+import org.odk.collect.android.formmanagement.metadata.FormMetadataParser;
 import org.odk.collect.entities.server.EntitySource;
 import org.odk.collect.entities.storage.EntitiesRepository;
 import org.odk.collect.entities.storage.InMemEntitiesRepository;
@@ -406,6 +406,52 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
+    public void whenFormHasNewMediaFiles_andFileExistsInMediaDirPath_throwsDiskExceptionAndDoesNotSaveAnythingNew() throws Exception {
+        String xform = createXFormBody("id", "version");
+        ServerFormDetails serverFormDetails = new ServerFormDetails(
+                "Form",
+                "http://downloadUrl",
+                "id",
+                "version",
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                null,
+                ServerFormDetails.Type.New
+        );
+
+        FormSource formSource = mock(FormSource.class);
+        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), FormMetadataParser.INSTANCE, clock::get, entitiesRepository, entitySource);
+        downloader.downloadForm(serverFormDetails, null, null);
+
+        // Create file where media dir would go
+        assertThat(new File(formsDir, "Form-media").createNewFile(), is(true));
+
+        ServerFormDetails serverFormDetailsWithMedia = new ServerFormDetails(
+                "Form",
+                "http://downloadUrl",
+                "id",
+                "version",
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                new ManifestFile("", List.of(
+                        new MediaFile("file1", "hash-1", "http://file1")
+                )),
+                ServerFormDetails.Type.UpdatedMedia
+        );
+
+        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
+        when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
+
+        try {
+            downloader.downloadForm(serverFormDetailsWithMedia, null, null);
+            fail("Expected exception");
+        } catch (FormDownloadException.DiskError e) {
+            assertThat(formsRepository.getAll().size(), equalTo(1));
+            assertThat(asList(new File(getCacheFilesPath()).listFiles()), is(empty()));
+            assertThat(asList(new File(getFormFilesPath()).listFiles()).size(), equalTo(2)); // Check the form and the bad file still exist
+        }
+    }
+
+    @Test
     public void beforeDownloadingEachMediaFile_reportsProgress() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
@@ -463,16 +509,18 @@ public class ServerFormDownloaderTest {
     @Test
     public void whenMultipleFormsWithSameFormIdVersionDeleted_reDownloadUnDeletesFormWithSameHash() throws Exception {
         String xform = FormUtils.createXFormBody("deleted-form", "version", "A title");
-        Form form = buildForm("deleted-form", "version", getFormFilesPath(), xform)
+        Form form = formsRepository.save(
+                buildForm("deleted-form", "version", getFormFilesPath(), xform)
                 .deleted(true)
-                .build();
-        formsRepository.save(form);
+                .build()
+        );
 
         String xform2 = FormUtils.createXFormBody("deleted-form", "version", "A different title");
-        Form form2 = buildForm("deleted-form", "version", getFormFilesPath(), xform2)
-                .deleted(true)
-                .build();
-        formsRepository.save(form2);
+        Form form2 = formsRepository.save(
+                buildForm("deleted-form", "version", getFormFilesPath(), xform2)
+                        .deleted(true)
+                        .build()
+        );
 
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 form2.getDisplayName(),
@@ -489,8 +537,8 @@ public class ServerFormDownloaderTest {
 
         ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), FormMetadataParser.INSTANCE, clock::get, entitiesRepository, entitySource);
         downloader.downloadForm(serverFormDetails, null, null);
-        assertThat(formsRepository.get(1L).isDeleted(), is(true));
-        assertThat(formsRepository.get(2L).isDeleted(), is(false));
+        assertThat(formsRepository.get(form.getDbId()).isDeleted(), is(true));
+        assertThat(formsRepository.get(form2.getDbId()).isDeleted(), is(false));
     }
     //endregion
 
@@ -874,7 +922,7 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void whenAFormWithAnEntityListHasAlreadyBeenDownloading_redownloadingDoesNotUpdateLastDetectedAttachmentsUpdateDate() throws Exception {
+    public void whenAFormWithAnEntityListHasAlreadyBeenDownloaded_redownloadingDoesNotUpdateLastDetectedAttachmentsUpdateDate() throws Exception {
         String xform = createXFormBody("id", "version", "Test Form", "2024.1.0");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",

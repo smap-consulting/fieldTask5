@@ -39,15 +39,15 @@ import org.odk.collect.geo.items.MappableData
 import org.odk.collect.geo.items.MappableItemsDelegate
 import org.odk.collect.location.Location
 import org.odk.collect.location.tracker.LocationTracker
-import org.odk.collect.maps.traces.LineDescription
 import org.odk.collect.maps.MapConsts
 import org.odk.collect.maps.MapFragment
 import org.odk.collect.maps.MapFragmentFactory
 import org.odk.collect.maps.MapPoint
 import org.odk.collect.maps.circles.CurrentLocationDelegate
-import org.odk.collect.maps.traces.PolygonDescription
 import org.odk.collect.maps.layers.OfflineMapLayersPickerBottomSheetDialogFragment
 import org.odk.collect.maps.layers.ReferenceLayerRepository
+import org.odk.collect.maps.traces.LineDescription
+import org.odk.collect.maps.traces.PolygonDescription
 import org.odk.collect.settings.SettingsProvider
 import org.odk.collect.strings.R.string
 import org.odk.collect.webpage.WebPageService
@@ -85,7 +85,6 @@ class GeoPolyFragment @JvmOverloads constructor(
     private var previousState: Bundle? = null
 
     private var featureId = -1 // will be a positive featureId once map is ready
-    private var originalPoly: List<MapPoint>? = null
     private var intervalIndex: Int = DEFAULT_INTERVAL_INDEX
     private var accuracyThresholdIndex: Int = DEFAULT_ACCURACY_THRESHOLD_INDEX
     private var mapInitialized = false
@@ -93,7 +92,7 @@ class GeoPolyFragment @JvmOverloads constructor(
     private val onBackPressedCallback: OnBackPressedCallback =
         object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!readOnly && originalPoly != viewModel.points.value) {
+                if (!readOnly && inputPolygon != viewModel.points.value) {
                     showBackDialog()
                 } else {
                     cancel()
@@ -241,8 +240,6 @@ class GeoPolyFragment @JvmOverloads constructor(
         binding.zoom.setOnClickListener {
             currentLocationDelegate.zoomToCurrentLocation(map)
         }
-
-        originalPoly = inputPolygon
 
         // smap - "history-map": outline polygons captured by earlier repeat instances
         for (prevPoints in previousPolygons) {
@@ -458,7 +455,7 @@ class GeoPolyFragment @JvmOverloads constructor(
 
     private fun discard() {
         val geoString = GeoUtils.formatPointsResultString(
-            (originalPoly ?: emptyList()).toMutableList(),
+            inputPolygon.toMutableList(),
             outputMode == OutputMode.GEOSHAPE
         )
 

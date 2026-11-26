@@ -50,8 +50,13 @@ class OpenRosaServerInstanceUploader(
         instance: Instance,
         deviceId: String?,
         overrideURL: String?,
-        referrer: String
+        referrer: String,
+        isCancelled: () -> Boolean
     ): String? {
+        if (isCancelled()) {
+            throw FormUploadInterruptedException()
+        }
+
         val projectDependencyModule = projectDependencyFactory.create(projectId)
         val unprotectedSettings = projectDependencyModule.generalSettings
         val instancesRepository = projectDependencyModule.instancesRepository
@@ -86,20 +91,24 @@ class OpenRosaServerInstanceUploader(
 
         val messageParser = ResponseMessageParser()
 
+        if (isCancelled()) {
+            throw FormUploadInterruptedException()
+        }
+
         try {
             val uri = URI.create(submissionUri.toString())
             // smap - status, locationTrigger, surveyNotes and assignmentId travel with the submission
             val postResult = httpInterface.uploadSubmissionAndFiles(
-                    files,
-                    submissionFile,
-                    uri,
-                    webCredentialsUtils.getCredentials(uri),
-                    instance.status,
-                    instance.locationTrigger,
-                    instance.surveyNotes,
-                    instance.assignmentId,
-                    contentLength
-                )
+                files,
+                submissionFile,
+                uri,
+                webCredentialsUtils.getCredentials(uri),
+                instance.status,
+                instance.locationTrigger,
+                instance.surveyNotes,
+                instance.assignmentId,
+                contentLength
+            ) { isCancelled() }
 
             val responseCode = postResult.responseCode
             messageParser.setMessageResponse(postResult.httpResponse)
@@ -122,8 +131,10 @@ class OpenRosaServerInstanceUploader(
 
                 throw exception
             }
-
         } catch (e: Exception) {
+            if (isCancelled()) {
+                throw FormUploadInterruptedException()
+            }
             throw FormUploadException(e.message ?: e.toString())
         }
 

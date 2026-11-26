@@ -55,7 +55,6 @@ dependencies {
     implementation(project(":forms"))
     implementation(project(":icons"))
 
-    implementation(libs.kotlinStdlib)
     implementation(libs.javarosa) {
         exclude(group = "joda-time")
         exclude(group = "org.hamcrest", module = "hamcrest-all")
@@ -65,6 +64,7 @@ dependencies {
     implementation(libs.androidxNavigationFragmentKtx)
     implementation(libs.androidxNavigationUi)
     implementation(libs.dagger)
+    implementation(libs.timber)
     ksp(libs.daggerCompiler)
 
     val composeBom = platform(libs.androidxComposeBom)
