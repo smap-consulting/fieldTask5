@@ -680,7 +680,10 @@ public class GoogleMapFragment extends MapViewModelMapFragment implements
 
     @Override
     public void updateMarker(int featureId, @NotNull MarkerDescription markerDescription) {
-        features.get(featureId).dispose();
+        MapFeature oldFeature = features.get(featureId); // smap - id may be stale
+        if (oldFeature != null) {
+            oldFeature.dispose();
+        }
         features.put(featureId, new MarkerFeature(getActivity(), markerDescription, map));
     }
 
@@ -697,7 +700,10 @@ public class GoogleMapFragment extends MapViewModelMapFragment implements
 
     @Override
     public void updateCircle(int featureId, @NotNull CircleDescription circleDescription) {
-        features.get(featureId).dispose();
+        MapFeature oldFeature = features.get(featureId); // smap - id may be stale
+        if (oldFeature != null) {
+            oldFeature.dispose();
+        }
         addCircle(featureId, circleDescription);
     }
 

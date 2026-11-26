@@ -108,7 +108,7 @@ public class SmapTaskMapFragment extends Fragment {
 
     // smap - replaces MapFragment's own GPS tracking, removed upstream
     private LocationTracker locationTracker;
-    private final CurrentLocationDelegate currentLocationDelegate = new CurrentLocationDelegate();
+    private CurrentLocationDelegate currentLocationDelegate = new CurrentLocationDelegate();
 
     /** smap - current fix as a MapPoint, replacing MapFragment#getGpsLocation */
     private MapPoint getCurrentMapPoint() {
@@ -181,6 +181,8 @@ public class SmapTaskMapFragment extends Fragment {
         // from the geo module's LocationTracker instead
         locationTracker = ((GeoDependencyComponentProvider) requireContext().getApplicationContext())
                 .getGeoDependencyComponent().getLocationTracker();
+        // smap - fresh delegate per map; marker ids from a replaced map are not valid on the new one
+        currentLocationDelegate = new CurrentLocationDelegate();
         GeoUtils.showCurrentLocation(mapFragment, locationTracker, currentLocationDelegate, false, point -> { });
 
         ImageButton locationButton = rootView.findViewById(R.id.show_location);
