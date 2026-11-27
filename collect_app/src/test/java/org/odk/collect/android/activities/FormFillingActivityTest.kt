@@ -1,6 +1,5 @@
 package org.odk.collect.android.activities
 
-import android.app.Activity
 import android.app.Activity.RESULT_OK
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
@@ -20,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.odk.collect.android.external.FormUriActivity
 import org.odk.collect.android.external.FormsContract
-import org.odk.collect.android.formhierarchy.FormHierarchyFragmentHostActivity
 import org.odk.collect.android.formmanagement.FormFillingIntentFactory
 import org.odk.collect.android.injection.config.AppDependencyComponent
 import org.odk.collect.android.injection.config.AppDependencyModule
@@ -43,7 +41,6 @@ import org.odk.collect.testshared.EspressoAssertions.assertVisible
 import org.odk.collect.testshared.EspressoInteractions
 import org.odk.collect.testshared.FakeScheduler
 import org.odk.collect.testshared.RobolectricHelpers.recreateWithProcessRestore
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
@@ -79,7 +76,7 @@ class FormFillingActivityTest {
     }
 
     @Test
-    fun whenProcessIsKilledAndRestored_returnsToHierarchyAtQuestion() {
+    fun whenProcessIsKilledAndRestored_returnsToQuestion() { // smap - no hierarchy
         val projectId = CollectHelpers.setupDemoProject()
 
         val form = setupForm("forms/two-question.xml")
@@ -99,59 +96,13 @@ class FormFillingActivityTest {
         scheduler.flush()
         assertVisible(withText("What is your age?"))
 
-        // Recreate and assert we start FormHierarchyFragmentHostActivity
-        val recreated = activityControllerRule.add {
+        // smap - recreate and assert the form reopens at the question, not the hierarchy
+        activityControllerRule.add {
             initial.recreateWithProcessRestore { resetProcess(dependencies) }
         }
 
         scheduler.flush()
-        assertIntentsHelper.assertNewIntent(FormHierarchyFragmentHostActivity::class)
-
-        // Return to FormFillingActivity from FormHierarchyFragmentHostActivity
-        val hierarchyIntent = shadowOf(recreated.get()).nextStartedActivityForResult.intent
-        shadowOf(recreated.get()).receiveResult(hierarchyIntent, Activity.RESULT_CANCELED, null)
-        scheduler.flush()
-
-        assertVisible(withText("Two Question"))
-        assertVisible(withText("What is your age?"))
-    }
-
-    @Test
-    fun whenProcessIsKilledAndRestored_andHierarchyIsOpen_returnsToHierarchyAtQuestion() {
-        val projectId = CollectHelpers.setupDemoProject()
-
-        val form = setupForm("forms/two-question.xml")
-        val intent = FormFillingIntentFactory.newFormIntent(
-            application,
-            FormsContract.getUri(projectId, form!!.dbId),
-            FormFillingActivity::class
-        )
-
-        // Start activity
-        val initial = activityControllerRule.build(FormFillingActivity::class.java, intent).setup()
-        scheduler.flush()
-        assertVisible(withText("Two Question"))
-        assertVisible(withText("What is your name?"))
-
-        EspressoInteractions.clickOn(withText(R.string.form_forward))
-        scheduler.flush()
-        assertVisible(withText("What is your age?"))
-
-        EspressoInteractions.clickOn(withContentDescription(R.string.view_hierarchy))
-        assertIntentsHelper.assertNewIntent(FormHierarchyFragmentHostActivity::class)
-
-        // Recreate and assert we start FormHierarchyFragmentHostActivity
-        val recreated = activityControllerRule.add {
-            initial.recreateWithProcessRestore { resetProcess(dependencies) }
-        }
-
-        scheduler.flush()
-        assertIntentsHelper.assertNewIntent(FormHierarchyFragmentHostActivity::class)
-
-        // Return to FormFillingActivity from FormHierarchyFragmentHostActivity
-        val hierarchyIntent = shadowOf(recreated.get()).nextStartedActivityForResult.intent
-        shadowOf(recreated.get()).receiveResult(hierarchyIntent, Activity.RESULT_CANCELED, null)
-        scheduler.flush()
+        assertIntentsHelper.assertNoNewIntent()
 
         assertVisible(withText("Two Question"))
         assertVisible(withText("What is your age?"))
@@ -185,18 +136,13 @@ class FormFillingActivityTest {
             equalTo(true)
         )
 
-        // Recreate and assert we start FormHierarchyFragmentHostActivity
-        val recreated = activityControllerRule.add {
+        // smap - recreate and assert the form reopens at the question, not the hierarchy
+        activityControllerRule.add {
             initial.recreateWithProcessRestore { resetProcess(dependencies) }
         }
 
         scheduler.flush()
-        assertIntentsHelper.assertNewIntent(FormHierarchyFragmentHostActivity::class)
-
-        // Return to FormFillingActivity from FormHierarchyFragmentHostActivity
-        val hierarchyIntent = shadowOf(recreated.get()).nextStartedActivityForResult.intent
-        shadowOf(recreated.get()).receiveResult(hierarchyIntent, Activity.RESULT_CANCELED, null)
-        scheduler.flush()
+        assertIntentsHelper.assertNoNewIntent()
 
         assertVisible(withText("Two Question"))
         assertVisible(withText("What is your age?"))

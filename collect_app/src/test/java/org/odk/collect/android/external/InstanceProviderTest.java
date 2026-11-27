@@ -5,6 +5,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Process;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -20,6 +21,7 @@ import org.odk.collect.android.storage.StorageSubdirectory;
 import org.odk.collect.android.support.CollectHelpers;
 import org.odk.collect.formstest.InstanceUtils;
 import org.odk.collect.projects.Project;
+import org.robolectric.shadows.ShadowBinder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -87,11 +89,29 @@ public class InstanceProviderTest {
         ContentValues values = getContentValues("/blah", "External app form", "external_app_form", "1");
         values.put(DatabaseInstanceColumns.SUBMISSION_URI, "https://blah.com/submission");
 
+        // smap - only another app is refused
+        ShadowBinder.setCallingUid(Process.myUid() + 1);
         try {
             contentResolver.insert(getUri(firstProjectId), values);
             fail();
         } catch (SecurityException e) {
             // Expected
+        } finally {
+            ShadowBinder.reset();
+        }
+    }
+
+    // smap - this app sets SUBMISSION_URI for tasks
+    @Test
+    public void insert_withSubmissionUri_fromThisApp_insertsInstance() {
+        ContentValues values = getContentValues("/blah", "External app form", "external_app_form", "1");
+        values.put(DatabaseInstanceColumns.SUBMISSION_URI, "https://blah.com/submission");
+
+        Uri newInstance = contentResolver.insert(getUri(firstProjectId), values);
+        try (Cursor cursor = contentResolver.query(newInstance, null, null, null, null)) {
+            assertThat(cursor.getCount(), is(1));
+            cursor.moveToFirst();
+            assertThat(cursor.getString(cursor.getColumnIndex(DatabaseInstanceColumns.SUBMISSION_URI)), is("https://blah.com/submission"));
         }
     }
 

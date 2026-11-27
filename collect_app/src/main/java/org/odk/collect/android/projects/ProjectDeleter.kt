@@ -34,17 +34,17 @@ class ProjectDeleter(
 
         DatabaseConnection.cleanUp()
 
-        return try {
-            projectsDataService.requireCurrentProject()
+        // smap - requireCurrentProject() creates a default project instead of throwing, so check
+        // the current project directly
+        projectsDataService.update()
+        return if (projectsDataService.getCurrentProject().value != null) {
             DeleteProjectResult.DeletedSuccessfullyInactiveProject
-        } catch (e: IllegalStateException) {
-            if (projectsRepository.getAll().isEmpty()) {
-                DeleteProjectResult.DeletedSuccessfullyLastProject
-            } else {
-                val newProject = projectsRepository.getAll()[0]
-                projectsDataService.setCurrentProject(newProject.uuid)
-                DeleteProjectResult.DeletedSuccessfullyCurrentProject(newProject)
-            }
+        } else if (projectsRepository.getAll().isEmpty()) {
+            DeleteProjectResult.DeletedSuccessfullyLastProject
+        } else {
+            val newProject = projectsRepository.getAll()[0]
+            projectsDataService.setCurrentProject(newProject.uuid)
+            DeleteProjectResult.DeletedSuccessfullyCurrentProject(newProject)
         }
     }
 }

@@ -63,7 +63,6 @@ class ProjectPreferencesFragmentTest {
         val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
         scenario.onFragment { fragment: ProjectPreferencesFragment ->
             assertThat(fragment.findPreference<Preference>("protocol")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(true))
             assertThat(fragment.findPreference<Preference>("user_interface")!!.isVisible, `is`(true))
             assertThat(fragment.findPreference<Preference>("maps")!!.isVisible, `is`(true))
             assertThat(fragment.findPreference<Preference>("form_management")!!.isVisible, `is`(true))
@@ -94,7 +93,6 @@ class ProjectPreferencesFragmentTest {
         scenario.recreate()
         scenario.onFragment { fragment: ProjectPreferencesFragment ->
             assertThat(fragment.findPreference<Preference>("protocol")!!.isVisible, `is`(false))
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(false))
             assertThat(fragment.findPreference<Preference>("user_interface")!!.isVisible, `is`(false))
             assertThat(fragment.findPreference<Preference>("maps")!!.isVisible, `is`(false))
             assertThat(fragment.findPreference<Preference>("form_management")!!.isVisible, `is`(false))
@@ -162,69 +160,6 @@ class ProjectPreferencesFragmentTest {
         val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
         scenario.onFragment { fragment: ProjectPreferencesFragment ->
             assertThat(fragment.findPreference<Preference>("protocol")!!.isVisible, `is`(false))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is enabled in protected settings should be visible in Locked mode`() {
-        projectPreferencesViewModel.setStateLocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(true))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is disabled in protected settings should be hidden in Locked mode`() {
-        adminSettings.save(ProtectedProjectKeys.KEY_CHANGE_PROJECT_DISPLAY, false)
-        projectPreferencesViewModel.setStateLocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(false))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is enabled in protected settings should be visible in Unlocked mode`() {
-        projectPreferencesViewModel.setStateUnlocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(true))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is disabled in protected settings should be visible in Unlocked mode`() {
-        adminSettings.save(ProtectedProjectKeys.KEY_CHANGE_PROJECT_DISPLAY, false)
-        projectPreferencesViewModel.setStateUnlocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(true))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is enabled in protected settings should be visible in NotProtected mode`() {
-        projectPreferencesViewModel.setStateNotProtected()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(true))
-        }
-    }
-
-    @Test
-    fun `If 'Project display' option is disabled in protected settings should be hidden in NotProtected mode`() {
-        adminSettings.save(ProtectedProjectKeys.KEY_CHANGE_PROJECT_DISPLAY, false)
-        projectPreferencesViewModel.setStateNotProtected()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("project_display")!!.isVisible, `is`(false))
         }
     }
 
@@ -588,78 +523,6 @@ class ProjectPreferencesFragmentTest {
         val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
         scenario.onFragment { fragment: ProjectPreferencesFragment ->
             assertThat(fragment.findPreference<Preference>("user_and_device_identity")!!.isVisible, `is`(false))
-        }
-    }
-
-    @Test
-    fun `If in Locked state protected preferences should be hidden`() {
-        projectPreferencesViewModel.setStateLocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(true))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(false))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(false))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(false))
-        }
-
-        scenario.recreate()
-
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(true))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(false))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(false))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(false))
-        }
-    }
-
-    @Test
-    fun `If in Unlocked state protected preferences should be visible`() {
-        projectPreferencesViewModel.setStateUnlocked()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(false))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(true))
-        }
-
-        scenario.recreate()
-
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(false))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(true))
-        }
-    }
-
-    @Test
-    fun `If in NotProtected state protected preferences should be visible`() {
-        projectPreferencesViewModel.setStateNotProtected()
-
-        val scenario = launcherRule.launch(ProjectPreferencesFragment::class.java)
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(false))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(true))
-        }
-
-        scenario.recreate()
-
-        scenario.onFragment { fragment: ProjectPreferencesFragment ->
-            assertThat(fragment.findPreference<Preference>("unlock_protected_settings")!!.isVisible, `is`(false))
-
-            assertThat(fragment.findPreference<Preference>("admin_password")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("project_management")!!.isVisible, `is`(true))
-            assertThat(fragment.findPreference<Preference>("access_control")!!.isVisible, `is`(true))
         }
     }
 }

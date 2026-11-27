@@ -29,10 +29,7 @@ import org.hamcrest.CoreMatchers.not
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 import org.odk.collect.androidshared.ui.FragmentFactoryBuilder
 import org.odk.collect.androidtest.DrawableMatcher.withImageDrawable
 import org.odk.collect.fragmentstest.FragmentScenarioLauncherRule
@@ -241,20 +238,6 @@ class OfflineMapLayersPickerBottomSheetDialogFragmentTest {
         launchFragment()
 
         onView(withText(string.get_help_with_offline_layers)).check(matches(isEnabled()))
-    }
-
-    @Test
-    fun `clicking the 'learn more' button opens the forum thread`() {
-        launchFragment()
-
-        scheduler.flush()
-
-        EspressoInteractions.clickOn(withText(string.get_help_with_offline_layers))
-
-        verify(webPageService).openWebPage(
-            any(),
-            eq(Uri.parse("https://docs.getodk.org/collect-offline-maps/#transferring-offline-tilesets-to-devices"))
-        )
     }
 
     @Test

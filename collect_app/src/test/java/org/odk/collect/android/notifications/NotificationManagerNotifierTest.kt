@@ -75,7 +75,7 @@ class NotificationManagerNotifierTest {
         )
         assertThat(
             notification.extras.getString(Notification.EXTRA_TEXT),
-            equalTo(context.getLocalizedString(org.odk.collect.strings.R.string.form_update_error_massage))
+            equalTo(context.getLocalizedString(org.odk.collect.strings.R.string.form_update_error_massage, context.getLocalizedString(org.odk.collect.strings.R.string.app_name)))
         )
         assertThat(
             notification.extras.getString(Notification.EXTRA_SUB_TEXT),

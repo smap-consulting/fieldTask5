@@ -22,6 +22,7 @@ import com.google.common.io.Files;
 import org.junit.Test;
 import org.odk.collect.android.formmanagement.ServerFormDetails;
 import org.odk.collect.android.formmanagement.metadata.FormMetadataParser;
+import org.odk.collect.android.utilities.FormNameUtils;
 import org.odk.collect.entities.server.EntitySource;
 import org.odk.collect.entities.storage.EntitiesRepository;
 import org.odk.collect.entities.storage.InMemEntitiesRepository;
@@ -391,7 +392,7 @@ public class ServerFormDownloaderTest {
         when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
 
         // Create file where media dir would go
-        assertThat(new File(formsDir, "Form-media").createNewFile(), is(true));
+        assertThat(new File(formsDir, FormNameUtils.formatFilenameFromFormName("Form") + "-media").createNewFile() /* smap - name includes source and project */, is(true));
 
         ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), FormMetadataParser.INSTANCE, clock::get, entitiesRepository, entitySource);
 
@@ -424,7 +425,7 @@ public class ServerFormDownloaderTest {
         downloader.downloadForm(serverFormDetails, null, null);
 
         // Create file where media dir would go
-        assertThat(new File(formsDir, "Form-media").createNewFile(), is(true));
+        assertThat(new File(formsDir, FormNameUtils.formatFilenameFromFormName("Form") + "-media").createNewFile() /* smap - name includes source and project */, is(true));
 
         ServerFormDetails serverFormDetailsWithMedia = new ServerFormDetails(
                 "Form",

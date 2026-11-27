@@ -35,7 +35,7 @@ class UpgradeInitializer(
                 existingProjectMigrator,
                 existingSettingsMigrator,
                 scheduledWorkUpgrade,
-                googleDriveProjectsDeleter,
+                // smap - googleDriveProjectsDeleter not run; the single project must never be deleted
                 savepointsImporter,
                 cachedFormsCleaner,
                 entityListFilesCleaner

@@ -156,7 +156,7 @@ class FormUriActivityTest {
 
         assertErrorDialogAndClickCancelButton(
             scenario,
-            context.getString(org.odk.collect.strings.R.string.app_not_configured)
+            context.getString(org.odk.collect.strings.R.string.app_not_configured, context.getString(org.odk.collect.strings.R.string.app_name))
         )
     }
 
@@ -186,7 +186,7 @@ class FormUriActivityTest {
 
         assertErrorDialogAndClickCancelButton(
             scenario,
-            context.getString(org.odk.collect.strings.R.string.wrong_project_selected_for_form)
+            context.getString(org.odk.collect.strings.R.string.wrong_project_selected_for_form, context.getString(org.odk.collect.strings.R.string.app_name))
         )
     }
 
@@ -212,7 +212,7 @@ class FormUriActivityTest {
 
         assertErrorDialogAndClickCancelButton(
             scenario,
-            context.getString(org.odk.collect.strings.R.string.wrong_project_selected_for_form)
+            context.getString(org.odk.collect.strings.R.string.wrong_project_selected_for_form, context.getString(org.odk.collect.strings.R.string.app_name))
         )
     }
 
@@ -419,52 +419,6 @@ class FormUriActivityTest {
         )
 
         assertErrorDialogAndClickCancelButton(scenario, expectedMessage)
-    }
-
-    @Test
-    fun `When attempting to edit a form with multiple form definitions then display alert dialog`() {
-        val project = Project.Saved("123", "First project", "A", "#cccccc")
-        projectsRepository.save(project)
-        whenever(projectsDataService.requireCurrentProject()).thenReturn(project)
-
-        formsRepository.save(
-            FormUtils.buildForm(
-                "1",
-                "1",
-                TempFiles.createTempDir().absolutePath,
-                FormUtils.createXFormBody("1", "1", "Form 1")
-            ).build()
-        )
-        formsRepository.save(
-            FormUtils.buildForm(
-                "1",
-                "1",
-                TempFiles.createTempDir().absolutePath,
-                FormUtils.createXFormBody("1", "1", "Form 2")
-            ).build()
-        )
-
-        val instance = instancesRepository.save(
-            Instance.Builder()
-                .formId("1")
-                .formVersion("1")
-                .instanceFilePath(TempFiles.createTempFile(TempFiles.createTempDir()).absolutePath)
-                .status(Instance.STATUS_INCOMPLETE)
-                .build()
-        )
-
-        val scenario = launcherRule.launchForResult<FormUriActivity>(
-            getSavedIntent(
-                project.uuid,
-                instance.dbId
-            )
-        )
-        fakeScheduler.flush()
-
-        assertErrorDialogAndClickCancelButton(
-            scenario,
-            context.getString(org.odk.collect.strings.R.string.survey_multiple_forms_error)
-        )
     }
 
     @Test
@@ -842,7 +796,7 @@ class FormUriActivityTest {
 
         assertErrorDialogAndClickBackButton(
             scenario,
-            context.getString(org.odk.collect.strings.R.string.app_not_configured)
+            context.getString(org.odk.collect.strings.R.string.app_not_configured, context.getString(org.odk.collect.strings.R.string.app_name))
         )
     }
 

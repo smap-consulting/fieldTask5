@@ -33,6 +33,9 @@ class QRCodeViewModelTest {
 
     @Test
     fun warning_whenNeitherServerOrAdminPasswordSet_isNull() {
+        // smap - flavours can ship a default server password
+        generalSettings.save(ProjectKeys.KEY_PASSWORD, "")
+        adminSettings.save(ProtectedProjectKeys.KEY_ADMIN_PW, "")
         val viewModel = createViewModel()
         assertThat(viewModel.warning.value, nullValue())
     }

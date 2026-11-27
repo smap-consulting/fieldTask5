@@ -14,7 +14,6 @@
 
 package org.odk.collect.android.external;
 
-import static org.odk.collect.android.database.DatabaseObjectMapper.getInstanceFromValues;
 import static org.odk.collect.android.database.instances.DatabaseInstanceColumns._ID;
 import static org.odk.collect.android.external.InstancesContract.CONTENT_ITEM_TYPE;
 import static org.odk.collect.android.external.InstancesContract.CONTENT_TYPE;
@@ -25,6 +24,8 @@ import android.content.ContentValues;
 import android.content.UriMatcher;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Binder;
+import android.os.Process;
 
 import androidx.annotation.NonNull;
 
@@ -40,7 +41,6 @@ import org.odk.collect.android.storage.StoragePathProvider;
 import org.odk.collect.android.utilities.ContentUriHelper;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.forms.instances.Instance;
 import org.odk.collect.projects.ProjectsRepository;
 import org.odk.collect.settings.SettingsProvider;
 
@@ -140,11 +140,11 @@ public class InstanceProvider extends ContentProvider {
             throw new IllegalArgumentException("Unknown URI " + uri);
         }
 
-        // smap - allow SUBMISSION_URI for internal task management
-        // Original ODK code blocked this to prevent external apps from setting arbitrary submission URIs
-        // if (initialValues.containsKey(DatabaseInstanceColumns.SUBMISSION_URI)) {
-        //     throw new SecurityException();
-        // }
+        // smap - SUBMISSION_URI may only be set by this app (internal task management)
+        if (initialValues.containsKey(DatabaseInstanceColumns.SUBMISSION_URI)
+                && Binder.getCallingUid() != Process.myUid()) {
+            throw new SecurityException();
+        }
 
         // smap - use rawInsert to preserve all ContentValues columns (task fields, source, etc.)
         // Original: Instance newInstance = instancesRepositoryProvider.create(projectId).save(getInstanceFromValues(initialValues));

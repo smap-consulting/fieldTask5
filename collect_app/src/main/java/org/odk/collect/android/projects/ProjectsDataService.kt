@@ -50,8 +50,10 @@ class ProjectsDataService(
         if (project != null) {
             return project
         } else {
-            // smap - multi-project not used; create default rather than crash
-            val defaultProject = projectsRepository.save(Project.New("Default", "D", "#3e9fcc"))
+            // smap - multi-project not used; select the single project rather than crash, and only
+            // create it if there is none
+            val defaultProject = projectsRepository.getAll().firstOrNull()
+                ?: projectsRepository.save(Project.New("Default", "D", "#3e9fcc"))
             setCurrentProject(defaultProject.uuid)
             return defaultProject
         }

@@ -41,9 +41,13 @@ class ProjectsDataServiceTest {
         assertThat(metaSettings.getString(MetaKeys.CURRENT_PROJECT_ID), equalTo("123e4567"))
     }
 
-    @Test(expected = IllegalStateException::class)
-    fun `requireCurrentProject throws IllegalStateException when there is no current project`() {
-        projectsDataService.requireCurrentProject()
+    // smap - creates and selects a default project instead of throwing
+    @Test
+    fun `requireCurrentProject creates default project when there is no current project`() {
+        val project = projectsDataService.requireCurrentProject()
+        assertThat(project.name, `is`("Default"))
+        assertThat(projectsRepository.getAll(), `is`(listOf(project)))
+        assertThat(projectsDataService.getCurrentProject().value, `is`(project))
     }
 
     @Test
@@ -53,10 +57,24 @@ class ProjectsDataServiceTest {
         assertThat(projectsDataService.requireCurrentProject(), `is`(firstProject))
     }
 
-    @Test(expected = IllegalStateException::class)
-    fun `requireCurrentProject throws IllegalStateException when current project does not exist`() {
+    // smap - the single project is reused, never duplicated
+    @Test
+    fun `requireCurrentProject selects existing project when current project does not exist`() {
+        val existing = projectsRepository.save(Project.New("Smap", "S", "#3e9fcc"))
         projectsDataService.setCurrentProject("123e4567")
-        projectsDataService.requireCurrentProject()
+
+        assertThat(projectsDataService.requireCurrentProject(), `is`(existing))
+        assertThat(projectsRepository.getAll(), `is`(listOf(existing)))
+        assertThat(projectsDataService.getCurrentProject().value, `is`(existing))
+    }
+
+    // smap - creates and selects a default project instead of throwing
+    @Test
+    fun `requireCurrentProject creates default project when current project does not exist`() {
+        projectsDataService.setCurrentProject("123e4567")
+        val project = projectsDataService.requireCurrentProject()
+        assertThat(project.name, `is`("Default"))
+        assertThat(projectsDataService.getCurrentProject().value, `is`(project))
     }
 
     @Test

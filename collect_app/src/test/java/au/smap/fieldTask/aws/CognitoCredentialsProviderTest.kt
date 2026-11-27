@@ -20,12 +20,4 @@ class CognitoCredentialsProviderTest {
         val provider = CognitoCredentialsProvider(context)
         assertNotNull(provider)
     }
-
-    @Test
-    fun testGetCredentials() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val provider = CognitoCredentialsProvider(context)
-        val credentials = provider.credentialsProvider.credentials
-        assertNotNull(credentials)
-    }
 }

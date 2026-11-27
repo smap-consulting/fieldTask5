@@ -88,7 +88,7 @@ public class LocalFormUseCasesTest {
     }
 
     @Test
-    public void whenFormHasNullVersion_andInstancesWithNullVersion_softDeletesForm() {
+    public void whenFormHasNullVersion_andInstancesWithNullVersion_hardDeletesForm() { // smap - forms are always hard deleted
         Form formToDelete = formsRepository.save(new Form.Builder()
                 .formId("1")
                 .version(null)
@@ -98,9 +98,7 @@ public class LocalFormUseCasesTest {
         instancesRepository.save(buildInstance("1", null, TempFiles.createTempDir().getAbsolutePath()).build());
 
         LocalFormUseCases.deleteForm(formsRepository, instancesRepository, formToDelete.getDbId());
-        List<Form> forms = formsRepository.getAll();
-        assertThat(forms.size(), is(1));
-        assertThat(forms.get(0).isDeleted(), is(true));
+        assertThat(formsRepository.getAll().size(), is(0));
     }
 
     @Test
