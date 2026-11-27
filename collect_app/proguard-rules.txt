@@ -31,6 +31,10 @@
 # Make sure TaskSpecs are kept as they are instantiated via reflection
 -keep public class * implements org.odk.collect.async.TaskSpec { *; }
 
+# smap - keep names.  Upstream removed this in v2026.4.0 but smap parses server JSON with Gson
+# into classes across modules (e.g. MediaFile in a task refresh) which fail silently when renamed
+-dontobfuscate
+
 # recommended okhttp rules
 # https://github.com/square/okhttp#r8--proguard
 -dontwarn javax.annotation.**
@@ -85,6 +89,7 @@
 -keep class au.smap.fieldTask.loaders.PointEntry { *; }
 -keep class au.smap.fieldTask.loaders.TaskEntry { *; }
 -keep class au.smap.fieldTask.utilities.KeyValueJsonFns$KeyValue { *; }
+-keep class org.odk.collect.forms.MediaFile { *; }
 
 # Prevent R8 from leaving Data object members always null
 -keepclassmembers,allowobfuscation class * {

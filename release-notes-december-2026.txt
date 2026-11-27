@@ -20,7 +20,8 @@ New features
   before the cancel are kept as sent.
 - Geopoint question redesigned, with altitude and accuracy shown to a
   sensible precision.
-- Empty answers are no longer shown on the form summary.
+- Questions with no answer yet (e.g. geopoint) no longer show an empty
+  answer area under the question button.
 - Map previews are described for screen readers.
 
 
@@ -77,7 +78,6 @@ Technical
   bundled JDK works).
 - Gradle dependency locking added (gradle.lockfile per module). Regenerate
   with: ./gradlew resolveAndLockAll --write-locks
-- Release builds are now obfuscated.
 - Carto basemap key can be set in secrets.properties.
 - Unit tests updated for FieldTask behaviour; tests for ODK features that
   FieldTask removes were deleted. All unit tests pass.
