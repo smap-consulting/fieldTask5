@@ -1,0 +1,84 @@
+FieldTask December 2026 Release Notes
+=====================================
+
+Includes ODK Collect v2026.3.5 and v2026.4.0.
+
+
+New features
+------------
+
+- Map previews: geotrace and geoshape answers now show as a small map
+  instead of a list of coordinates. Tap the map to edit.
+  - Works offline: the shape is always drawn, along with any offline
+    (MBTiles) reference layer. The background map needs a connection.
+  - Google basemap: the preview background needs the Google Map Tiles API
+    enabled on the Google API key. Without it the shape is drawn on a blank
+    background.
+- New map engine: MapLibre replaces Mapbox for the Mapbox, OpenStreetMap,
+  USGS and Carto basemaps. Existing basemap settings are migrated.
+- Cancelling a form upload now stops it mid-transfer. Forms already sent
+  before the cancel are kept as sent.
+- Geopoint question redesigned, with altitude and accuracy shown to a
+  sensible precision.
+- Empty answers are no longer shown on the form summary.
+- Map previews are described for screen readers.
+
+
+Form engine (JavaRosa 7.0.0)
+----------------------------
+
+Check forms that calculate with dates or times before upgrading devices;
+some results differ from the previous version.
+
+- Date arithmetic uses calendar days and keeps the result as a date, e.g.
+  today() + 1 is tomorrow's date.
+- Date-time arithmetic is supported and keeps the time of day.
+- Time values are wall-clock times and no longer shift with timezone or
+  daylight saving.
+- time and datetime bind types are respected when calculating.
+- number() of a time gives the fraction of the day, like decimal-time().
+- Explicit timezone offsets in date-times are preserved.
+- Required-question messages can be plain text or include output values.
+- New-repeat actions also run for repeats nested inside a new repeat.
+- Repeats can no longer be created with a gap in their numbering.
+- Clearer error messages for ambiguous repeat references.
+
+
+Fixes
+-----
+
+- Task map: fixed a crash when a location update arrived after switching
+  the basemap to Google.
+- Select questions: fixed images, audio and video buttons, and "missing
+  image" messages from one choice appearing on another while scrolling.
+- Tapping a choice image no longer opens another choice's large image.
+- Fixed an attached CSV being hidden by an entity list with the same name.
+- Fixed the "last saved" values not carrying over between form versions.
+- Fixed a crash when resetting forms that could not be deleted.
+- Fixed map previews crashing on raster basemaps.
+- Overlapping markers stay visible on maps, and maps can no longer be
+  tilted.
+- Partly copied files are cleaned up if copying from another app fails.
+
+
+FieldTask changes
+-----------------
+
+- The single settings project can no longer be deleted or duplicated.
+  If its record goes missing the app reuses the existing project, and only
+  creates a new one when there is none.
+- Saved-form submission addresses can only be set by FieldTask itself.
+
+
+Technical
+---------
+
+- Android target SDK 36. Unit tests need Java 21 or later (Android Studio's
+  bundled JDK works).
+- Gradle dependency locking added (gradle.lockfile per module). Regenerate
+  with: ./gradlew resolveAndLockAll --write-locks
+- Release builds are now obfuscated.
+- Carto basemap key can be set in secrets.properties.
+- Unit tests updated for FieldTask behaviour; tests for ODK features that
+  FieldTask removes were deleted. All unit tests pass.
+- Custom JavaRosa upgraded to 7.0.0-smap (upstream 7.0.0 + smap changes).
