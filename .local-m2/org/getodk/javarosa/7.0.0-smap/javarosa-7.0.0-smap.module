@@ -3,7 +3,7 @@
   "component": {
     "group": "org.getodk",
     "module": "javarosa",
-    "version": "6.0.0-smap",
+    "version": "7.0.0-smap",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -42,21 +42,21 @@
           "group": "com.fasterxml.jackson.core",
           "module": "jackson-databind",
           "version": {
-            "requires": "2.13.1"
+            "requires": "2.22.3"
           }
         },
         {
           "group": "org.jetbrains.kotlin",
           "module": "kotlin-stdlib",
           "version": {
-            "requires": "1.6.10"
+            "requires": "2.4.20"
           }
         },
         {
           "group": "org.bouncycastle",
           "module": "bcprov-jdk18on",
           "version": {
-            "requires": "1.77"
+            "requires": "1.86"
           }
         },
         {
@@ -77,19 +77,19 @@
           "group": "commons-io",
           "module": "commons-io",
           "version": {
-            "requires": "2.5"
+            "requires": "2.14.0"
           }
         }
       ],
       "files": [
         {
-          "name": "javarosa-6.0.0-smap.jar",
-          "url": "javarosa-6.0.0-smap.jar",
-          "size": 712444,
-          "sha512": "65320e0c7a6eba05e3deb598e416284d0d29cde2a7c6cab2d08559790ac197acbb18ebd6212632ddef4c316dc78ad4b170eb0806574e98c377b39b6634fd40fe",
-          "sha256": "172a5e4ac5913c47e919298c3acb8b19febb58527b023d761ea07d126685b98b",
-          "sha1": "e4f7025d172ec5529a3f3254c59b5b8ba574c144",
-          "md5": "72df5c47020cd0f762704fc9ee37db65"
+          "name": "javarosa-7.0.0-smap.jar",
+          "url": "javarosa-7.0.0-smap.jar",
+          "size": 714231,
+          "sha512": "bf66fff2f4a7a44eb86704555a9eed09be9c0ae36264b097a621a56532f68badb5574eaab337eb524d36d975b9282815d141120e4db469ae0a333f39c42a724d",
+          "sha256": "f260d035fea5f08afd3fe79cf85689bab0d29bfbe48dcdbe14467d7fe467e4e9",
+          "sha1": "f7639f2a7fcb476ba034dc2b07997e07afa1d554",
+          "md5": "f0075a4ea63c98faf1d3e7c116c28cba"
         }
       ]
     },
@@ -121,21 +121,21 @@
           "group": "com.fasterxml.jackson.core",
           "module": "jackson-databind",
           "version": {
-            "requires": "2.13.1"
+            "requires": "2.22.3"
           }
         },
         {
           "group": "org.jetbrains.kotlin",
           "module": "kotlin-stdlib",
           "version": {
-            "requires": "1.6.10"
+            "requires": "2.4.20"
           }
         },
         {
           "group": "org.bouncycastle",
           "module": "bcprov-jdk18on",
           "version": {
-            "requires": "1.77"
+            "requires": "1.86"
           }
         },
         {
@@ -156,19 +156,39 @@
           "group": "commons-io",
           "module": "commons-io",
           "version": {
-            "requires": "2.5"
+            "requires": "2.14.0"
           }
         }
       ],
       "files": [
         {
-          "name": "javarosa-6.0.0-smap.jar",
-          "url": "javarosa-6.0.0-smap.jar",
-          "size": 712444,
-          "sha512": "65320e0c7a6eba05e3deb598e416284d0d29cde2a7c6cab2d08559790ac197acbb18ebd6212632ddef4c316dc78ad4b170eb0806574e98c377b39b6634fd40fe",
-          "sha256": "172a5e4ac5913c47e919298c3acb8b19febb58527b023d761ea07d126685b98b",
-          "sha1": "e4f7025d172ec5529a3f3254c59b5b8ba574c144",
-          "md5": "72df5c47020cd0f762704fc9ee37db65"
+          "name": "javarosa-7.0.0-smap.jar",
+          "url": "javarosa-7.0.0-smap.jar",
+          "size": 714231,
+          "sha512": "bf66fff2f4a7a44eb86704555a9eed09be9c0ae36264b097a621a56532f68badb5574eaab337eb524d36d975b9282815d141120e4db469ae0a333f39c42a724d",
+          "sha256": "f260d035fea5f08afd3fe79cf85689bab0d29bfbe48dcdbe14467d7fe467e4e9",
+          "sha1": "f7639f2a7fcb476ba034dc2b07997e07afa1d554",
+          "md5": "f0075a4ea63c98faf1d3e7c116c28cba"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "javarosa-7.0.0-smap-sources.jar",
+          "url": "javarosa-7.0.0-smap-sources.jar",
+          "size": 526247,
+          "sha512": "b740c28e121e28c51bacc02f8a97c2c17839ccddd3dd2feaa57064b484a45d2d5b18db0b9c1057bc39dcc51d994fe187f342dfb79713365d94ed24c81c727a30",
+          "sha256": "2b17a66510f51654d2b7980e90129a27b99821100216000ab4ae653b39763a33",
+          "sha1": "eddc414b955db5b4afcd7e7f650c6f04d8dbd565",
+          "md5": "5925ebf4ef64362c5af7fced736795ce"
         }
       ]
     }
