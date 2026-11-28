@@ -1,0 +1,111 @@
+"""Test form definitions.  make_forms.py writes each to forms/xlsx/<name>.xlsx.
+
+Each form is {"survey": [rows], "choices": [rows], "settings": {...}, "media": [files]}.
+A row is a dict of XLSForm columns.  "{ident:<form>}" in any cell is replaced with
+the uploaded ident of that form from state.json, so upload forms in the order listed.
+Names start with "ftr_" so they are easy to find and never clash with real forms.
+"""
+
+FORMS = {
+    # 03 submit
+    "ftr_submit": {
+        "survey": [
+            {"type": "text", "name": "name", "label": "Name", "required": "yes"},
+            {"type": "integer", "name": "count", "label": "Count", "constraint": ". < 1000"},
+            {"type": "select_one colour", "name": "colour", "label": "Colour"},
+            {"type": "calculate", "name": "double", "calculation": "${count} * 2"},
+        ],
+        "choices": [
+            {"list_name": "colour", "name": "red", "label": "Red"},
+            {"list_name": "colour", "name": "green", "label": "Green"},
+            {"list_name": "colour", "name": "blue", "label": "Blue"},
+        ],
+    },
+    # 04 tasks: submitting ftr_task_src creates a task on ftr_task (task group rule)
+    "ftr_task": {
+        "survey": [
+            {"type": "text", "name": "ref", "label": "Reference"},
+            {"type": "text", "name": "result", "label": "Result", "required": "yes"},
+        ],
+    },
+    "ftr_task_src": {
+        "survey": [
+            {"type": "text", "name": "ref", "label": "Reference", "required": "yes"},
+            {"type": "calculate", "name": "assignee", "calculation": "'ft1'"},
+        ],
+    },
+    # 05 update existing record: submitting with stage=new creates a task that updates the record
+    "ftr_case": {
+        "survey": [
+            {"type": "text", "name": "case_ref", "label": "Case reference", "required": "yes"},
+            {"type": "select_one stage", "name": "stage", "label": "Stage", "required": "yes"},
+            {"type": "text", "name": "notes", "label": "Notes"},
+            {"type": "calculate", "name": "assignee", "calculation": "'ft1'"},
+        ],
+        "choices": [
+            {"list_name": "stage", "name": "new", "label": "New"},
+            {"list_name": "stage", "name": "done", "label": "Done"},
+        ],
+    },
+    # 06 sub-forms
+    "ftr_launched": {
+        "survey": [
+            {"type": "text", "name": "child_name", "label": "Child name"},
+            {"type": "text", "name": "parent_key", "label": "Parent key", "readonly": "yes"},
+        ],
+    },
+    "ftr_launcher": {
+        "survey": [
+            {"type": "text", "name": "parent_name", "label": "Parent name", "required": "yes"},
+            {"type": "child_form", "name": "launch", "label": "Launch child",
+             "parameters": "form_identifier={ident:ftr_launched} key_question=parent_key initial=child_name:${parent_name}"},
+        ],
+    },
+    # 07 online lookup against submitted ftr_submit data
+    "ftr_lookup": {
+        "survey": [
+            {"type": "text", "name": "key", "label": "Name to look up"},
+            {"type": "calculate", "name": "found",
+             "calculation": "lookup('linked_{ident:ftr_submit}', 'colour', 'name', ${key})"},
+            {"type": "note", "name": "show", "label": "Found colour: ${found}"},
+        ],
+    },
+    # 08 offline pulldata from an attached CSV
+    "ftr_pulldata": {
+        "survey": [
+            {"type": "text", "name": "fruit", "label": "Fruit"},
+            {"type": "calculate", "name": "price", "calculation": "pulldata('ftr_fruit', 'price', 'name', ${fruit})"},
+            {"type": "note", "name": "show", "label": "Price: ${price}"},
+        ],
+        "media": ["ftr_fruit.csv"],
+    },
+    # 09 smap widgets
+    "ftr_widgets": {
+        "survey": [
+            {"type": "chart", "name": "trend", "label": "Trend chart", "calculation": "join(':', '1', '3', '2', '5')"},
+            {"type": "geocompound", "name": "line", "label": "Compound line",
+             "appearance": "marker:pit:Pit:pit marker:fault:Fault:fault"},
+            {"type": "note", "name": "end_note", "label": "Widgets end"},
+        ],
+    },
+    # 10 geopoint from the device GPS
+    "ftr_geo": {
+        "survey": [
+            {"type": "text", "name": "site", "label": "Site", "required": "yes"},
+            {"type": "geopoint", "name": "loc", "label": "Location", "required": "yes"},
+        ],
+    },
+    # background geopoint (needs server 26.12.01+; not yet on dev)
+    "ftr_bggeo": {
+        "survey": [
+            {"type": "text", "name": "sample_id", "label": "Sample ID", "required": "yes"},
+            {"type": "background-geopoint", "name": "sample_loc", "label": "", "trigger": "${sample_id}"},
+        ],
+    },
+    # 11 server-pushed form settings: set "Hide on device" on this form in the console
+    "ftr_hidden": {
+        "survey": [
+            {"type": "text", "name": "q", "label": "Hidden form question"},
+        ],
+    },
+}

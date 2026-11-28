@@ -121,3 +121,6 @@ collect_app/ljstracker/
 
 test-output.log
 test_location_tracking.sh
+
+# ft-regression secrets
+.claude/skills/ft-regression/.env

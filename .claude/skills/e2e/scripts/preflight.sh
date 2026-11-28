@@ -59,7 +59,7 @@ if [ -z "$SERIAL" ]; then
         bad "emulator" "AVD '$AVD' does not exist - set FT_E2E_AVD or create it"
     else
         echo "  emulator         booting $AVD ..."
-        nohup "$SDK/emulator/emulator" -avd "$AVD" -netdelay none -netspeed full \
+        nohup "$SDK/emulator/emulator" -avd "$AVD" -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1 \
             >/tmp/ft-e2e-emulator.log 2>&1 &
         for _ in $(seq 1 90); do
             sleep 2
