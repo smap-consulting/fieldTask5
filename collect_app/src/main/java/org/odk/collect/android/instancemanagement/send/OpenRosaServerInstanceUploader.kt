@@ -294,6 +294,11 @@ class OpenRosaServerInstanceUploader(
             overrideURL != null -> overrideURL
             currentInstance.submissionUri != null -> currentInstance.submissionUri!!.trim()
             else -> getServerSubmissionURL(unprotectedSettings)
+        }.let {
+            // smap - an update of an existing record is posted to /submission/{updateid} so the
+            // server replaces that record rather than adding a new one
+            val updateId = currentInstance.updateid
+            if (!currentInstance.repeat && !updateId.isNullOrBlank()) "$it/$updateId" else it
         }
 
         return urlString.toUri("deviceID" to deviceId).toString()
