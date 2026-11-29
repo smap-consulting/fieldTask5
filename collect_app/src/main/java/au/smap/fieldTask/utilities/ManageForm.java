@@ -359,7 +359,11 @@ public class ManageForm {
         values.put(InstanceColumns.T_TITLE, ta.task.title);
         values.put(InstanceColumns.T_ASS_ID, ta.assignment.assignment_id);
         values.put(InstanceColumns.T_TASK_SRV_ID, ta.task.id);
-        values.put(InstanceColumns.T_TASK_STATUS, ta.assignment.assignment_status);
+        String taskStatus = ta.assignment.assignment_status;
+        if (ta.task.repeat && Utilities.STATUS_T_SUBMITTED.equals(taskStatus)) {
+            taskStatus = Utilities.STATUS_T_ACCEPTED;     // smap - a repeating task can be done again
+        }
+        values.put(InstanceColumns.T_TASK_STATUS, taskStatus);
 		values.put(InstanceColumns.T_REPEAT, ta.task.repeat ? 1 : 0);
 		values.put(InstanceColumns.T_UPDATEID, ta.task.update_id);
 		values.put(InstanceColumns.T_LOCATION_TRIGGER, ta.task.location_trigger);

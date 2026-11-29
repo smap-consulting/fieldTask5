@@ -268,7 +268,10 @@ public class Utilities {
             values.put(InstanceColumns.DISPLAY_NAME, entry.displayName);
             values.put(InstanceColumns.T_TASK_STATUS, entry.taskStatus);
             values.put(InstanceColumns.T_TASK_TYPE, entry.taskType);
-            values.put(InstanceColumns.STATUS, entry.taskStatus);
+            // smap - the copy is a new, unfilled instance: ODK status incomplete and editable, otherwise
+            // the form opener treats it as encrypted and refuses to open the repeat a second time
+            values.put(InstanceColumns.STATUS, Instance.STATUS_INCOMPLETE);
+            values.put(InstanceColumns.CAN_EDIT_WHEN_COMPLETE, Boolean.toString(true));
             values.put(InstanceColumns.T_REPEAT, true);     // Duplicated task should also be a repeat
             values.put(InstanceColumns.T_SCHED_START, entry.taskStart);
             values.put(InstanceColumns.T_SCHED_FINISH, entry.taskFinish);

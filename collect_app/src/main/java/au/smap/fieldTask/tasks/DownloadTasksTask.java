@@ -881,8 +881,12 @@ public class DownloadTasksTask extends AsyncTask<Void, String, HashMap<String, S
                 if(ts == null ||
                         (isCaseOrReference && !ts.status.equals(Utilities.STATUS_T_REJECTED) && serverRecordIsNewer)) {
                     Timber.i("New or updated task/case: %s", assignment.assignment_id);
+                    // smap - a repeating task stays assigned after it is submitted; a device that does
+                    // not have it yet (e.g. a new install) must still get it
                     if(assignment.assignment_status.equals(Utilities.STATUS_T_ACCEPTED) ||
-                            assignment.assignment_status.equals(Utilities.STATUS_T_NEW)) {
+                            assignment.assignment_status.equals(Utilities.STATUS_T_NEW) ||
+                            (ta.task.repeat && assignment.assignment_status.equals(Utilities.STATUS_T_SUBMITTED)
+                                    && !hasInstanceForAssignment(assignment.assignment_id))) {
 
                         // Ensure the instance data is available on the phone
                         // Use update_id in preference to initial_data url
@@ -1395,6 +1399,20 @@ public class DownloadTasksTask extends AsyncTask<Void, String, HashMap<String, S
     /*
      * Return true if the task is already in the taskMap, that is it is present on the device
      */
+    /*
+     * smap - true if any instance on the device belongs to the assignment, including the copies made
+     * for the next run of a repeating task (they do not carry the task's update id)
+     */
+    private boolean hasInstanceForAssignment(long assId) {
+        try (Cursor c = Collect.getInstance().getContentResolver().query(
+                InstanceProviderAPI.InstanceColumns.CONTENT_URI,
+                new String[] {InstanceProviderAPI.InstanceColumns._ID},
+                InstanceProviderAPI.InstanceColumns.T_ASS_ID + "=?",
+                new String[] {String.valueOf(assId)}, null)) {
+            return c != null && c.getCount() > 0;
+        }
+    }
+
     private TaskStatus getExistingTaskStatus(String taskType, long assId, String updateId) {
         return taskMap.get(getTaskCaseString(taskType, assId, updateId));
     }

@@ -15,6 +15,7 @@ public final class KeyValueJsonFns {
 
 	public static class KeyValue {
 		public String key;
+		public String name;		// smap - the server sends task addresses as {name, value}
 		public String value;
 	}
 
@@ -33,7 +34,7 @@ public final class KeyValueJsonFns {
 			if(kva != null && !kva.isEmpty()) {
 				try {
 					for (KeyValue kv : kva) {
-						if (kv.key != null && kv.value != null) {
+						if ((kv.key != null || kv.name != null) && kv.value != null) {
 							if (hasEntries) {
 								out.append(",");
 							}
