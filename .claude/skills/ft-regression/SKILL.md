@@ -13,7 +13,7 @@ unit tests: they catch merge regressions where smap behaviour is silently lost.
 
 | Path | What |
 |---|---|
-| `.env` | `FT_REG_SERVER`, `FT_REG_USER`, `FT_REG_PW`, `FT_REG_PROJECT`. Gitignored. Never print, commit or copy the password |
+| `.env` | `FT_REG_SERVER`, `FT_REG_USER`, `FT_REG_PW`, `FT_REG_PROJECT`, `FT_REG_TOKEN` (app token for the test user). Gitignored. Never print, commit or copy the password |
 | `scripts/ftr.py` | Runner and helpers: `Device` (adb + uiautomator), `Server` (`/api/v1/data` as the test user), `App` (login, refresh, open/fill/save forms) |
 | `tests/tNN_*.py` | One test each: `CATEGORY`, a one-line docstring, `run(t)` |
 | `forms/forms.py` | Test XLSForms as data; `forms/*.csv` are their attachments |
@@ -93,9 +93,13 @@ Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are writt
 | t35 | server-pushed settings | every boolean `ft_*` setting, geofence, delete-after-send and auto-send match the device preferences |
 | t36 | server-pushed settings | ODK style menu items and the admin menu follow the server; Ready to send opens |
 | t37 | offline reference data | `search_local_data`: `pulldata('linked_...')` finds a record still unsent on the device |
+| t38 | organisation | Settings > Form management > Organization (password login): server and device switch to OPP and back to Smap |
+| t39 | organisation | the same with a token login (`FT_REG_TOKEN`); needs the server's `/token/api/v1/users/organisation/{org}` |
 
-Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login,
-changing organisation.
+Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login.
+The test user belongs to Smap, OPP and BPS (OPP and BPS offer it no forms); t38/t39 always switch back to Smap.
+The token field on the login screen is read-only (QR only), so `App.login_token` writes the token
+preferences of the debug build directly.
 
 ## Server setup
 

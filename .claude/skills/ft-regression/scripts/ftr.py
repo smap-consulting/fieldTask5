@@ -424,6 +424,28 @@ class App:
         d.tap(rid="btn_login")
         self.settle(timeout=90)
 
+    def login_token(self, token):
+        """Put the device in the state a token login (QR scan) leaves it: use_token on, the token saved,
+        no stored password (so it falls back to the flavour default).  The token field is read-only in the app, so the debug build's preferences are
+        written directly.  The token is never printed."""
+        d, env = self.d, self.env
+        f = d.prefs_file()
+        path = f"/data/data/{PKG}/shared_prefs/{f}"
+        d.sh(f"am force-stop {PKG}")
+        x = d.run_as(f"cat {path}")
+        x = re.sub(r'\s*<string name="(smap_auth_token|last_login|password)">[^<]*</string>', "", x)
+        x = re.sub(r'\s*<(string|boolean) name="(smap_auth_token|last_login|password)"[^>]*/>', "", x)
+        x = re.sub(r'<boolean name="(smap_use_token|force_token)" value="[^"]*" />', "", x)
+        add = (f'    <boolean name="smap_use_token" value="true" />\n'
+               f'    <boolean name="force_token" value="false" />\n'
+               f'    <string name="smap_auth_token">{token}</string>\n'
+               f'    <string name="last_login">{int(time.time() * 1000)}</string>\n')
+        x = x.replace("</map>", add + "</map>")
+        subprocess.run(["adb", "-s", d.serial, "exec-in", "run-as", PKG, "sh", "-c", f"cat > {path}"],
+                       input=x.encode(), check=True)
+        d.launch()
+        self.settle(timeout=120)
+
     def settle(self, timeout=60):
         """Close the post-login refresh result and permission dialogs until the main toolbar shows.
         Returns the lines of any refresh result dialog seen."""
