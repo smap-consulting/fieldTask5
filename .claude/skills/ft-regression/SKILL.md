@@ -1,6 +1,6 @@
 ---
 name: ft-regression
-description: Run the FieldTask regression tests - Smap features exercised on the emulator against the dev server, with results checked on the server. Use when asked to run FieldTask regression tests, check Smap features still work in FieldTask, or add a regression test. Invoke with optional test names e.g. "ft-regression t04 t05".
+description: Run the FieldTask regression tests - Smap features exercised on the emulator against the dev server, with results checked on the server. Use when asked to run FieldTask regression tests, check Smap features still work in FieldTask, or add a regression test. Each run tests one flavour, standard or max (fieldTaskMax). Invoke with the flavour and optional test names e.g. "ft-regression max t04 t05".
 ---
 
 # FieldTask regression tests
@@ -19,20 +19,31 @@ unit tests: they catch merge regressions where smap behaviour is silently lost.
 | `forms/forms.py` | Test XLSForms as data; `forms/*.csv` are their attachments |
 | `scripts/make_forms.py` | Writes `forms/xlsx/*.xlsx` (run with `.venv/bin/python`, which has openpyxl) |
 | `state.json` | Uploaded form idents, task group ids. Written during setup |
-| `out/` | Screenshot per failed test, `results.json`, run logs |
+| `out/<flavour>/` | Screenshot per failed test, `results.json` |
 
 ## Running
 
+Each run tests **one flavour**: `standard` or `max` (fieldTaskMax). Use the one the user names; if
+they do not say, ask. Run the two as separate runs and report them separately.
+
 ```bash
 cd .claude/skills/ft-regression
-../e2e/scripts/preflight.sh --no-build   # boots the emulator (with working DNS) and installs the app
+python3 scripts/ftr.py setup --flavour max      # boot emulator, build, install (add --no-build to reuse the apk)
+python3 scripts/ftr.py run --flavour max         # all, or: run --flavour max t04 t05
 python3 scripts/ftr.py list
-python3 scripts/ftr.py run               # all, or: run t04 t05
 ```
 
+Only one flavour can be installed at a time (they share content provider authorities), so `setup`
+uninstalls the other one, with its data, and grants the location and notification permissions.
+`run` refuses if the installed flavour is not the one asked for. Rebuild with `setup` (without
+`--no-build`) whenever the code has changed since the apk was built.
+
 The runner only uses an `emulator-*` device; a phone on USB is never touched. Each test logs in
-first if needed. A full run takes about 15 minutes. Report the final table; for each failure give the
-assertion and look at `out/<test>.png`.
+first if needed. A full run takes about 17 minutes. Report the flavour and the final table; for each
+failure give the assertion and look at `out/<flavour>/<test>.png`.
+
+Flavour differences the tests know about: max shows a location disclosure (accepted by
+`App.settle()`) and tracks the user; standard never tracks, so t12 skips there.
 
 To look at a screen while writing a test: `python3 scripts/ftr.py dump` (password fields are masked).
 
@@ -51,7 +62,7 @@ To look at a screen while writing a test: `python3 scripts/ftr.py dump` (passwor
 | t09 | smap widgets | chart drawn; geocompound map opens |
 | t10 | location capture | geopoint from emulator GPS stored as a point |
 | t11 | server-pushed settings | hide-on-device form withheld; password policy and menu style applied |
-| t12 | location tracking | server setting applied; with a tracking flavour (fieldTaskMax etc.) trail points recorded while the GPS moves and sent on refresh. Standard never tracks, so it skips |
+| t12 | location tracking | max: server setting turns tracking on, trail points recorded while the GPS moves, sent and cleared on refresh. Standard: skips (never tracks) |
 | t13 | history | sent instance listed in History |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login,
@@ -113,8 +124,8 @@ whenever possible, not just on screen. Add the form to `forms/forms.py` with an 
 
 ## Gotchas
 
-- Emulator DNS can break after the host changes network (`Unable to resolve host`); preflight now
-  boots with `-dns-server`. If it happens, kill the emulator and re-run preflight.
+- Emulator DNS can break after the host changes network (`Unable to resolve host`); `setup` boots
+  with `-dns-server`. If it happens, `adb -s <serial> emu kill` and run `setup` again.
 - A previous server can leave `force_token=true`, which locks the login screen to token mode;
   `App.force_login_screen()` clears it.
 - After login an automatic refresh dialog covers the toolbar; `App.settle()` closes it.
@@ -124,4 +135,6 @@ whenever possible, not just on screen. Add the form to `forms/forms.py` with an 
 - `ft_send_location` (tracking) and other device settings come from the organisation, see
   `/surveyKPI/myassignments` → `settings`. It is on for the test organisation. Whether the device
   tracks also depends on the flavour's `LocationRegister`: standard forces it off. The trail can only
-  be read on the server by an analyst (`/surveyKPI/usertrail/trail`), so check it in Chrome.
+  be read on the server by an analyst, so after t12 on max check it in Chrome:
+  `/surveyKPI/userList` gives the user id, then `/surveyKPI/usertrail/trail?userId=<id>&startDate=<epoch ms>&endDate=<epoch ms>`;
+  points are Web Mercator metres (x/6378137 rad = longitude).

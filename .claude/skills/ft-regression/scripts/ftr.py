@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """FieldTask regression runner.
 
-    ftr.py list                     list tests
-    ftr.py run [name ...]           run all tests, or the named ones (prefix match)
-    ftr.py login                    log the emulator in as the test user
-    ftr.py dump                     print the clickable/text nodes on screen
+    ftr.py setup --flavour F [--no-build]   boot the emulator, build and install flavour F
+    ftr.py run --flavour F [name ...]       run all tests, or the named ones (prefix match)
+    ftr.py list                             list tests
+    ftr.py login | dump                     log in / print the screen's nodes (installed flavour)
+
+F is "standard" or "max" (fieldTaskMax).  One flavour is installed at a time: they share
+content provider authorities, so setup uninstalls the other one (and its data).
 
 Device steps run here, against the emulator only.  Server setup (uploading forms,
 creating tasks) is done by Claude through Chrome or MCP and recorded in
@@ -16,9 +19,86 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = "org.smap.smapTask.android"
+REPO = os.path.abspath(os.path.join(ROOT, "..", "..", ".."))
+FLAVOURS = {   # name: (gradle flavour, application id)
+    "standard": ("standard", "org.smap.smapTask.android"),
+    "max": ("fieldTaskMax", "org.smap.smapTask.android.fieldTaskMax"),
+}
+FLAVOUR = "standard"
+PKG = FLAVOURS[FLAVOUR][1]
 SPLASH = PKG + "/au.smap.fieldTask.activities.SplashScreenActivity"
-OUT = os.path.join(ROOT, "out")
+OUT = os.path.join(ROOT, "out", FLAVOUR)
+AVD = os.environ.get("FT_E2E_AVD", "Pixel_9a")
+SDK = os.environ.get("ANDROID_SDK_ROOT", os.path.expanduser("~/Library/Android/sdk"))
+
+
+def set_flavour(name):
+    global FLAVOUR, PKG, SPLASH, OUT
+    if name not in FLAVOURS:
+        sys.exit(f"unknown flavour {name!r}: use one of {', '.join(FLAVOURS)}")
+    FLAVOUR, PKG = name, FLAVOURS[name][1]
+    SPLASH = PKG + "/au.smap.fieldTask.activities.SplashScreenActivity"
+    OUT = os.path.join(ROOT, "out", name)
+
+
+def installed_flavours(serial):
+    out = subprocess.run(["adb", "-s", serial, "shell", "pm", "list", "packages", "org.smap.smapTask.android"],
+                         capture_output=True, text=True).stdout
+    pkgs = {l.split(":", 1)[1].strip() for l in out.splitlines() if l.startswith("package:")}
+    return [n for n, (_, p) in FLAVOURS.items() if p in pkgs], pkgs
+
+
+def boot_emulator():
+    """Start the e2e AVD if no emulator is running; returns its serial."""
+    def emus():
+        out = subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout
+        return [l.split()[0] for l in out.splitlines()[1:] if l.startswith("emulator-") and l.strip().endswith("device")]
+    if emus():
+        return emus()[0]
+    print(f"booting {AVD} ...", flush=True)
+    subprocess.Popen([os.path.join(SDK, "emulator", "emulator"), "-avd", AVD, "-netdelay", "none", "-netspeed", "full",
+                      "-dns-server", "8.8.8.8,1.1.1.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    for _ in range(90):
+        time.sleep(2)
+        e = emus()
+        if e and subprocess.run(["adb", "-s", e[0], "shell", "getprop", "sys.boot_completed"],
+                                capture_output=True, text=True).stdout.strip() == "1":
+            return e[0]
+    sys.exit("emulator did not boot within 3 minutes")
+
+
+def setup(build=True):
+    ser = boot_emulator()
+    gradle, pkg = FLAVOURS[FLAVOUR]
+    task = "assemble" + gradle[0].upper() + gradle[1:] + "Debug"
+    apk = os.path.join(REPO, "collect_app", "build", "outputs", "apk", gradle, "debug", f"FieldTask5-{gradle}-debug.apk")
+    if build:
+        print(f"building {task} ...", flush=True)
+        r = subprocess.run(["./gradlew", "-q", task], cwd=REPO, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("build failed:\n" + (r.stderr or r.stdout)[-3000:])
+    if not os.path.exists(apk):
+        sys.exit(f"no apk at {apk}; run without --no-build")
+    _, pkgs = installed_flavours(ser)
+    for other in sorted(pkgs - {pkg}):
+        print(f"uninstalling {other} (shares provider authorities with {pkg})", flush=True)
+        subprocess.run(["adb", "-s", ser, "uninstall", other], capture_output=True)
+    out = subprocess.run(["adb", "-s", ser, "install", "-r", "-d", apk], capture_output=True, text=True).stdout
+    if "Success" not in out:
+        sys.exit("install failed: " + out[-500:])
+    grant_permissions(ser)
+    print(f"ready: {FLAVOUR} ({pkg}) on {ser}")
+
+
+PERMISSIONS = ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS"]
+
+
+def grant_permissions(ser):
+    """Grant the runtime permissions the app asks for, so system dialogs do not cover the tests.
+    The app's own location disclosure still shows once; App.settle() accepts it."""
+    for p in PERMISSIONS:
+        subprocess.run(["adb", "-s", ser, "shell", "pm", "grant", PKG, "android.permission." + p], capture_output=True)
 
 
 def load_env():
@@ -87,8 +167,9 @@ class Device:
 
     # -- screen
     def nodes(self):
-        for _ in range(3):
-            out = self.sh("uiautomator dump /sdcard/ftr.xml >/dev/null 2>&1; cat /sdcard/ftr.xml")
+        # a dump fails while the screen animates (e.g. the spinning refresh icon), so retry
+        for _ in range(6):
+            out = self.sh("rm -f /sdcard/ftr.xml; uiautomator dump /sdcard/ftr.xml >/dev/null 2>&1; cat /sdcard/ftr.xml")
             i = out.find("<?xml")
             if i >= 0:
                 try:
@@ -305,7 +386,7 @@ class App:
         d.launch()
         label, _ = d.wait_any({"login": {"rid": "btn_login"}, "main": {"rid": "menu_gettasks"},
                                "dialog": {"rid": "message|alertTitle|permission_.*"},
-                               "perm": {"text": "(?i).*location.*permission.*|allow.*"}}, timeout=30)
+                               "perm": {"text": "(?i).*location.*permission.*|allow.*"}}, timeout=90)
         if label == "login":
             self.login()
         else:
@@ -347,7 +428,8 @@ class App:
             msg = d.find(rid="message", nodes=ns)
             if msg and d.find(text="Refresh Task List", nodes=ns):
                 lines = [l.strip() for l in msg[0].text.splitlines() if l.strip()]
-            btn = d.find(text="(?i)ok|allow|while using the app|only this time|dismiss|not now", nodes=ns)
+            # "Accept" is the location disclosure tracking flavours show; "Wait" answers an ANR prompt
+            btn = d.find(text="(?i)ok|accept|allow|while using the app|only this time|dismiss|not now|wait", nodes=ns)
             btn = [b for b in btn if b.clickable or b.rid.startswith("button")]
             if btn:
                 d.tap(btn[0])
@@ -387,7 +469,7 @@ class App:
         else:
             raise Fail(f"form {name!r} not in the Forms tab")
         d.wait_any({"q": {"rid": "questionholder|odk_view_container|text_container"},
-                    "end": {"rid": "save_exit_button|finalize"}}, timeout=40)
+                    "end": {"rid": "save_exit_button|finalize"}}, timeout=90)
 
     def answer_text(self, value, index=0):
         """Type into the index-th editable field on the current page."""
@@ -426,9 +508,12 @@ class App:
         d = self.d
         self.to_end()
         d.tap(rid="save_exit_button")
-        time.sleep(3)
-        if not self.at_main():
-            raise Fail("form did not close after save: " + "; ".join(d.texts()[:6]))
+        end = time.time() + 30
+        while time.time() < end:     # the activity reported mid-transition can still be the form
+            time.sleep(2)
+            if self.at_main() or d.has(rid="menu_gettasks"):
+                return
+        raise Fail("form did not close after save: " + "; ".join(d.texts()[:6]))
 
     def save_exit_child(self):
         """Save a launched (child) form; the launching form shows again."""
@@ -531,7 +616,20 @@ def serial():
 def main():
     sys.modules.setdefault("ftr", sys.modules[__name__])   # tests import ftr; share its classes
     args = sys.argv[1:] or ["list"]
+    flavour = os.environ.get("FT_REG_FLAVOUR")
+    if "--flavour" in args:
+        i = args.index("--flavour")
+        flavour = args[i + 1] if i + 1 < len(args) else None
+        del args[i:i + 2]
+    build = "--no-build" not in args
+    args = [a for a in args if a != "--no-build"]
     cmd = args[0]
+    if cmd == "setup":
+        if not flavour:
+            sys.exit("setup needs --flavour standard|max")
+        set_flavour(flavour)
+        setup(build)
+        return
     tests = discover()
     if cmd == "list":
         for n, m in tests:
@@ -541,6 +639,14 @@ def main():
     dev = Device(serial())
     if not dev.serial.startswith("emulator-"):
         sys.exit("refusing to run on a physical device")
+    inst, _ = installed_flavours(dev.serial)
+    if cmd == "run" and not flavour:
+        sys.exit("run needs --flavour standard|max (each run tests one flavour)")
+    flavour = flavour or (inst[0] if len(inst) == 1 else None)
+    if not flavour or inst != [flavour]:
+        sys.exit(f"installed: {inst or 'none'}; run: scripts/ftr.py setup --flavour {flavour or 'standard|max'}")
+    set_flavour(flavour)
+    grant_permissions(dev.serial)
     srv, app = Server(env), App(dev, env)
     if cmd == "dump":
         for n in dev.nodes():
@@ -562,6 +668,7 @@ def main():
     for name, m in sel:
         print(f"== {name}: {(m.__doc__ or '').strip().splitlines()[0]}", flush=True)
         t = T(name, dev, srv, app, env, state)
+        t.flavour = FLAVOUR
         t0 = time.time()
         try:
             if not getattr(m, "SKIP_LOGIN", False):
@@ -590,10 +697,11 @@ def main():
         dt = int(time.time() - t0)
         print(f"   {res} ({dt}s) {detail}", flush=True)
         results.append((name, m.CATEGORY, res, dt, detail))
+    print(f"\nflavour: {FLAVOUR} ({PKG})")
     print("\n| test | category | result | s | detail |\n|---|---|---|---|---|")
     for r in results:
         print("| " + " | ".join(str(x) for x in r) + " |")
-    json.dump([dict(zip(("test", "category", "result", "secs", "detail"), r)) for r in results],
+    json.dump([dict(zip(("test", "category", "result", "secs", "detail"), r), flavour=FLAVOUR) for r in results],
               open(os.path.join(OUT, "results.json"), "w"), indent=1)
     sys.exit(0 if all(r[2] in ("PASS", "SKIP") for r in results) else 1)
 
