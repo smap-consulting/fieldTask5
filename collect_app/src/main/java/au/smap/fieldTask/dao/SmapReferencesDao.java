@@ -46,24 +46,31 @@ public class SmapReferencesDao {
     public void updateReferences(List<ReferenceSurvey> referenceSurveys) {
 
         if(referenceSurveys != null) {
+            // smap - each dao opens its own helper: close it, otherwise every refresh leaks a connection
             SQLiteDatabase db = dbHelper.getWritableDatabase();
             String source = Utilities.getSource();
+            db.beginTransaction();
+            try {
+                // Delete existing references
+                String selection = SmapReferenceDatabaseHelper.REF_SOURCE + " = ?";
+                String[] selectionArgs = {source};
+                db.delete(SmapReferenceDatabaseHelper.TABLE_NAME, selection, selectionArgs);
 
-            // Delete existing references
-            String selection = SmapReferenceDatabaseHelper.REF_SOURCE + " = ?";
-            String[] selectionArgs = {source};
-            db.delete(SmapReferenceDatabaseHelper.TABLE_NAME, selection, selectionArgs);
+                for (ReferenceSurvey rs : referenceSurveys) {
+                    ContentValues values = new ContentValues();
+                    values.put(SmapReferenceDatabaseHelper.REF_SOURCE, source);
+                    values.put(SmapReferenceDatabaseHelper.REF_SURVEY, rs.survey);
+                    values.put(SmapReferenceDatabaseHelper.REF_REFERENCE_SURVEY, rs.referenceSurvey);
+                    values.put(SmapReferenceDatabaseHelper.REF_DATA_TABLE_NAME, rs.tableName);
+                    values.put(SmapReferenceDatabaseHelper.REF_COLUMN_NAMES, new Gson().toJson(rs.columns));
+                    values.put(SmapReferenceDatabaseHelper.REF_UPDATED_TIME, System.currentTimeMillis());
 
-            for (ReferenceSurvey rs : referenceSurveys) {
-                ContentValues values = new ContentValues();
-                values.put(SmapReferenceDatabaseHelper.REF_SOURCE, source);
-                values.put(SmapReferenceDatabaseHelper.REF_SURVEY, rs.survey);
-                values.put(SmapReferenceDatabaseHelper.REF_REFERENCE_SURVEY, rs.referenceSurvey);
-                values.put(SmapReferenceDatabaseHelper.REF_DATA_TABLE_NAME, rs.tableName);
-                values.put(SmapReferenceDatabaseHelper.REF_COLUMN_NAMES, new Gson().toJson(rs.columns));
-                values.put(SmapReferenceDatabaseHelper.REF_UPDATED_TIME, System.currentTimeMillis());
-
-                db.insert(SmapReferenceDatabaseHelper.TABLE_NAME, null, values);
+                    db.insert(SmapReferenceDatabaseHelper.TABLE_NAME, null, values);
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+                dbHelper.close();
             }
         }
     }
@@ -114,7 +121,10 @@ public class SmapReferencesDao {
             }
 
         } finally {
-            cursor.close();
+            if (cursor != null) {
+                cursor.close();
+            }
+            dbHelper.close();
         }
 
         return surveys;

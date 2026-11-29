@@ -104,6 +104,8 @@
     <string name="smap_unauth">"Unauthorised - you may not have the \"enumerator\" privilege"</string>
     <string name="smap_no_server">"Server not specified in settings"</string>
     <string name="smap_refresh_started">"Refresh started"</string>
+    <string name="smap_org_changed">Organisation changed to %s</string>
+    <string name="smap_org_change_failed">Could not change organisation: %s</string>
     <string name="smap_refresh_finished">"Refresh finished"</string>
     <string name="smap_server_changed">"Changes on server - refresh to update"</string>
     <string name="smap_version_changed">"The version of the form you are opening has just been updated. Please close and reopen."</string>
