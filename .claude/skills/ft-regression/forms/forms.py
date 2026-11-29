@@ -180,4 +180,32 @@ FORMS = {
             {"list_name": "lpick", "name": "name", "label": "name"},
         ],
     },
+
+    # ---- round 4 (standard flavour only): more FieldTask task features and local data
+    # 28-32 source for rule-created tasks on ftr_task; kind picks the rule (filter), ref and place are
+    # the task address so each test can find its own task row
+    "ftr_tsrc": {
+        "survey": [
+            {"type": "text", "name": "ref", "label": "Reference", "required": "yes"},
+            {"type": "select_one tkind", "name": "kind", "label": "Kind", "required": "yes"},
+            {"type": "text", "name": "place", "label": "Place"},
+            {"type": "geopoint", "name": "loc", "label": "Location"},
+            {"type": "calculate", "name": "assignee", "calculation": "'ft1'"},
+        ],
+        "choices": [
+            {"list_name": "tkind", "name": "main", "label": "Main"},
+            {"list_name": "tkind", "name": "repeat", "label": "Repeat"},
+            {"list_name": "tkind", "name": "sched", "label": "Scheduled"},
+        ],
+    },
+    # 37 search_local_data: unsent ftr_submit records are included in pulldata('linked_...')
+    "ftr_local": {
+        "survey": [
+            {"type": "text", "name": "key", "label": "Name to find"},
+            {"type": "calculate", "name": "colour",
+             "calculation": "pulldata('linked_{ident:ftr_submit}', 'colour', 'name', ${key})"},
+            {"type": "note", "name": "show", "label": "Local colour: ${colour}"},
+        ],
+        "settings": {"search_local_data": "yes"},
+    },
 }

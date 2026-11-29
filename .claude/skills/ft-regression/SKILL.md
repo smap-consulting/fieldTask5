@@ -51,6 +51,8 @@ To look at a screen while writing a test: `python3 scripts/ftr.py dump` (passwor
 
 Round 1 (t01-t13): one test per category.  Round 2 (t14-t20): smap-specific behaviour.
 Round 3 (t21-t27): online `lookup()` / `lookup_choices()` against a CSV and another form's data.
+Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are written and run on
+**standard only**.
 
 | Test | Category | Checks |
 |---|---|---|
@@ -81,6 +83,16 @@ Round 3 (t21-t27): online `lookup()` / `lookup_choices()` against a CSV and anot
 | t25 | remote lookup | `lookup(..., 'count'/'sum', 'startswith')` over `ftr_submit` records submitted moments before, no refresh |
 | t26 | remote lookup | `lookup()` with a filter expression on `ftr_submit` data |
 | t27 | remote lookup | `lookup_choices('linked_...', 'startswith', ...)` lists exactly the matching records |
+| t28 | tasks | repeating task: done twice gives two records; stays on the device once; a new install still gets it |
+| t29 | tasks | rule address columns (`ref`, `place`) stored on the task and shown on the task row |
+| t30 | tasks | rule start (1 day after the record arrives) and 2 hour duration shown on the task row |
+| t31 | tasks | Tasks tab search filters the list on the task title |
+| t32 | tasks | task location from the source geopoint: Locate/Directions enabled and Locate opens the map; disabled without a location |
+| t33 | tasks | a draft (Save Changes on exit) is listed in the Tasks tab, reopens there, and sends when finished |
+| t34 | forms list | Forms tab search filters by name; sort Name A-Z / Z-A |
+| t35 | server-pushed settings | every boolean `ft_*` setting, geofence, delete-after-send and auto-send match the device preferences |
+| t36 | server-pushed settings | ODK style menu items and the admin menu follow the server; Ready to send opens |
+| t37 | offline reference data | `search_local_data`: `pulldata('linked_...')` finds a record still unsent on the device |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login,
 changing organisation.
@@ -92,7 +104,7 @@ as an administrator (ask the user to log in; never type their password).
 
 **Uploading forms.** `make_forms.py` skips a form whose `{ident:...}` placeholder is not in
 `state.json` yet, so upload in two passes (first everything it writes, then `ftr_launcher`,
-`ftr_lookup`, `ftr_linked` and `ftr_online_linked`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
+`ftr_lookup`, `ftr_linked`, `ftr_online_linked` and `ftr_local`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
 
 1. `find` the hidden file input (`#file`) and `file_upload` the xlsx files to it (several at once).
 2. In `javascript_tool`, POST each with jQuery (a plain `fetch` gets 403):
@@ -125,6 +137,17 @@ the settings fields; saving without it blanks the form name), then tick `#hide_o
 - Both: `user_id:-2, assign_data:'${assignee}', add_future:true`. Leave `filter` out rather than
   sending an empty `advanced` - an empty one stops the rule firing.
 Record the returned `tg_id`s in `state.json`. Update a rule with `/updatetaskgroup/<pid>/<tg_id>`.
+
+Round 4 rules, source `ftr_tsrc`, target `ftr_task`, `prepopulate:true`, `taskStart:-1` (when the record
+arrives), filter on `${kind}`:
+- `ftr t-main`: `kind = 'main'`, `address_columns:[{name:'ref',selected:true},{name:'place',selected:true}]`.
+- `ftr t-sched`: `kind = 'sched'`, `taskAfter:1, taskUnits:'days', taskDuration:2, durationUnits:'hours'`, address `ref`.
+- `ftr t-repeat`: unused (rule tasks are always stored with repeat off); it holds the console task below.
+
+**Repeating task** (t28): POST `task=<json>` to `/surveyKPI/api/tasks?preserveInitialData=true&tz=UTC` with
+`{p_id, tg_id:<ftr t-repeat>, name:'ftr repeat task', survey_ident:<ftr_task ident>, assign_type:'tp_user_type',
+assignee:<test user id from /surveyKPI/userList>, repeat:true, from:'<UTC yyyy-mm-dd hh:mm:ss>', show_dist:0, lon:0, lat:0}`
+(`form_id` is the numeric id; pass the ident as `survey_ident`).
 
 ## Writing a test
 

@@ -465,6 +465,15 @@ class App:
             time.sleep(2)
         return []
 
+    def close_search(self):
+        """Close an open toolbar search box (and its keyboard) without leaving the screen."""
+        d = self.d
+        for _ in range(2):
+            if not d.has(rid="search_src_text"):
+                return
+            d.back()
+            time.sleep(1)
+
     def tab(self, name):
         """Main screen tab: Tasks, Forms or Map."""
         self.d.tap(text=f"(?i){name}(\\(\\d+\\))?")
@@ -492,21 +501,28 @@ class App:
 
     def open_form(self, name):
         d = self.d
-        row = self.find_form_row(name)
-        if row is None:                          # a newly uploaded form needs a refresh first
-            self.refresh()
+        for attempt in range(2):
             row = self.find_form_row(name)
-        if row is None:
-            raise Fail(f"form {name!r} not in the Forms tab")
-        d.tap(row)
-        opts = {"q": {"rid": "questionholder|odk_view_container|text_container"},
-                "end": {"rid": "save_exit_button|finalize"},
-                "recover": {"text": "Discard"}}   # a form left open by an earlier failed test
-        label, node = d.wait_any(opts, timeout=90)
-        if label == "recover":
-            d.tap(node)
-            del opts["recover"]
-            d.wait_any(opts, timeout=90)
+            if row is None:                          # a newly uploaded form needs a refresh first
+                self.refresh()
+                row = self.find_form_row(name)
+            if row is None:
+                raise Fail(f"form {name!r} not in the Forms tab")
+            time.sleep(1)                            # let a scroll fling stop, then use fresh bounds
+            row = self.find_form_row(name) or row
+            d.tap(row)
+            opts = {"q": {"rid": "questionholder|odk_view_container|text_container"},
+                    "end": {"rid": "save_exit_button|finalize"},
+                    "recover": {"text": "Discard"}}   # a form left open by an earlier failed test
+            label, node = d.wait_any(opts, timeout=90)
+            if label == "recover":
+                d.tap(node)
+                del opts["recover"]
+                d.wait_any(opts, timeout=90)
+            if d.has(text=re.escape(name)):          # the toolbar shows the form's title
+                return
+            self.discard_form()                      # the tap landed on a neighbouring row
+        raise Fail(f"opening {name!r} opened another form")
 
     def answer_text(self, value, index=0):
         """Type into the index-th editable field on the current page."""
