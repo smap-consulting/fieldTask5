@@ -108,4 +108,34 @@ FORMS = {
             {"type": "text", "name": "q", "label": "Hidden form question"},
         ],
     },
+
+    # ---- round 2
+    # 15/16 linked survey data: pulldata offline and search() choices from ftr_submit records
+    "ftr_linked": {
+        "survey": [
+            {"type": "text", "name": "key", "label": "Name to find"},
+            {"type": "calculate", "name": "colour",
+             "calculation": "pulldata('linked_{ident:ftr_submit}', 'colour', 'name', ${key})"},
+            {"type": "note", "name": "show", "label": "Linked colour: ${colour}"},
+            {"type": "select_one lnames", "name": "pick", "label": "Pick the name",
+             "appearance": "search('linked_{ident:ftr_submit}', 'matches', 'name', ${key})"},
+        ],
+        "choices": [
+            {"list_name": "lnames", "name": "name", "label": "name"},
+        ],
+    },
+    # 20 a case updated twice: each stage other than closed creates the next update task
+    "ftr_case2": {
+        "survey": [
+            {"type": "text", "name": "case_ref", "label": "Case reference", "required": "yes"},
+            {"type": "select_one stage2", "name": "stage", "label": "Stage", "required": "yes"},
+            {"type": "text", "name": "log", "label": "Log"},
+            {"type": "calculate", "name": "assignee", "calculation": "'ft1'"},
+        ],
+        "choices": [
+            {"list_name": "stage2", "name": "new", "label": "New"},
+            {"list_name": "stage2", "name": "open", "label": "Open"},
+            {"list_name": "stage2", "name": "closed", "label": "Closed"},
+        ],
+    },
 }

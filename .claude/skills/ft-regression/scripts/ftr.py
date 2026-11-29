@@ -204,8 +204,17 @@ class Device:
             found = self.find(**kw)
             if bool(found) != gone:
                 return found[0] if found else True
+            self.dismiss_anr()
             time.sleep(1)
         raise Fail(f"timed out waiting for {'absence of ' if gone else ''}{kw}")
+
+    def dismiss_anr(self):
+        """A slow cold start (e.g. just after install) can raise "isn't responding"; keep waiting."""
+        ns = self.nodes()
+        if any("isn't responding" in (n.text or "") for n in ns):
+            w = self.find(nodes=ns, text="Wait")
+            if w:
+                self.tap(w[0])
 
     def wait_any(self, options, timeout=20):
         """options: {label: kwargs}.  Returns (label, node) of the first that appears."""
@@ -458,16 +467,36 @@ class App:
         """Main screen tab: Tasks, Forms or Map."""
         self.d.tap(text=f"(?i){name}(\\(\\d+\\))?")
 
-    def open_form(self, name):
+    def find_form_row(self, name):
+        """Look for a form in the Forms tab, scrolling down then up.  Scrolling stops when the
+        list stops moving, because a downward swipe at the top would start a pull-to-refresh."""
         d = self.d
         self.tab("Forms")
-        for _ in range(8):
-            f = d.find(text=re.escape(name) + r"( \(v:\d+\))?", rid="toptext")
-            if f:
-                d.tap(f[0]); break
-            d.scroll_down()
-        else:
+        w, h = d.size()
+        pat = re.escape(name) + r"( \(v:\d+\))?"
+        for y1, y2 in ((0.7, 0.3), (0.3, 0.7)):
+            last = None
+            for _ in range(10):
+                ns = d.nodes()
+                f = d.find(text=pat, rid="toptext", nodes=ns)
+                if f:
+                    return f[0]
+                rows = [n.text for n in d.find(rid="toptext", nodes=ns)]
+                if rows == last:
+                    break
+                last = rows
+                d.swipe(w // 2, int(h * y1), w // 2, int(h * y2))
+        return None
+
+    def open_form(self, name):
+        d = self.d
+        row = self.find_form_row(name)
+        if row is None:                          # a newly uploaded form needs a refresh first
+            self.refresh()
+            row = self.find_form_row(name)
+        if row is None:
             raise Fail(f"form {name!r} not in the Forms tab")
+        d.tap(row)
         d.wait_any({"q": {"rid": "questionholder|odk_view_container|text_container"},
                     "end": {"rid": "save_exit_button|finalize"}}, timeout=90)
 
@@ -477,7 +506,13 @@ class App:
         fields = [n for n in d.nodes() if n.cls.endswith("EditText")]
         if len(fields) <= index:
             raise Fail("no text field on page")
-        d.set_field(fields[index], value)
+        # the emulator sometimes drops typed characters; read the field back and retype
+        for _ in range(3):
+            d.set_field(fields[index], value)
+            time.sleep(0.5)
+            fields = [n for n in d.nodes() if n.cls.endswith("EditText")]
+            if len(fields) > index and fields[index].text == value:
+                break
         d.hide_keyboard()
 
     def next(self):
@@ -514,6 +549,38 @@ class App:
             if self.at_main() or d.has(rid="menu_gettasks"):
                 return
         raise Fail("form did not close after save: " + "; ".join(d.texts()[:6]))
+
+    def server_task(self, srv, form_ident, record_uuid=None, timeout=120):
+        """Wait until the server has a task for the test user on form_ident (optionally updating
+        record_uuid); returns it from /surveyKPI/myassignments."""
+        end = time.time() + timeout
+        while time.time() < end:
+            for a in srv.get("/surveyKPI/myassignments").get("data", []):
+                tk = a.get("task", {})
+                if tk.get("form_id") == form_ident and (record_uuid is None or tk.get("update_id") == record_uuid):
+                    return a
+            time.sleep(5)
+        raise Fail(f"no task on {form_ident} for {record_uuid} after {timeout}s")
+
+    def open_task(self, title_re, must_contain, tries=6):
+        """Refresh until a task whose title matches title_re and whose first page shows
+        must_contain is downloaded, and open it.  Other matching tasks are closed unchanged."""
+        d = self.d
+        for _ in range(tries):
+            self.refresh()
+            self.tab("Tasks")
+            for i in range(len(d.find(rid="toptext", text=title_re))):
+                rows = d.find(rid="toptext", text=title_re)
+                if i >= len(rows):
+                    break
+                d.tap(rows[i])
+                d.wait(rid="text_label", timeout=60)
+                if must_contain in self.page_text():
+                    return
+                self.discard_form()
+                self.tab("Tasks")
+            time.sleep(10)
+        raise Fail(f"task {title_re!r} showing {must_contain!r} never downloaded")
 
     def save_exit_child(self):
         """Save a launched (child) form; the launching form shows again."""

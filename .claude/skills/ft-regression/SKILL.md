@@ -47,7 +47,9 @@ Flavour differences the tests know about: max shows a location disclosure (accep
 
 To look at a screen while writing a test: `python3 scripts/ftr.py dump` (password fields are masked).
 
-## Categories (round 1: one test each)
+## Tests
+
+Round 1 (t01-t13): one test per category.  Round 2 (t14-t20): smap-specific behaviour.
 
 | Test | Category | Checks |
 |---|---|---|
@@ -64,6 +66,13 @@ To look at a screen while writing a test: `python3 scripts/ftr.py dump` (passwor
 | t11 | server-pushed settings | hide-on-device form withheld; password policy and menu style applied |
 | t12 | location tracking | max: server setting turns tracking on, trail points recorded while the GPS moves, sent and cleared on refresh. Standard: skips (never tracks) |
 | t13 | history | sent instance listed in History |
+| t14 | location capture | `background-geopoint` records the device position, unseen, when its trigger changes |
+| t15 | offline reference data | `pulldata('linked_<survey>')` reads another survey's submitted data offline after refresh |
+| t16 | remote lookup | `search('linked_<survey>', 'matches', ...)` builds choices from submitted records, filtered |
+| t17 | tasks | swipe a task, give a reason, reject; after refresh the server no longer assigns it |
+| t18 | notes | Add Comment text uploads as the record's Survey Notes |
+| t19 | server-pushed settings | `ft_delete_submitted` decides whether a sent instance's files stay on the device |
+| t20 | update existing record | a case moves new → open → closed through two rule-created update tasks; one record, same `_thread`, no task after closing |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login,
 changing organisation.
@@ -74,8 +83,8 @@ Done once; redo only if the forms are deleted or changed. Needs Chrome logged in
 as an administrator (ask the user to log in; never type their password).
 
 **Uploading forms.** `make_forms.py` skips a form whose `{ident:...}` placeholder is not in
-`state.json` yet, so upload in two passes (first everything it writes, then `ftr_launcher` and
-`ftr_lookup`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
+`state.json` yet, so upload in two passes (first everything it writes, then `ftr_launcher`,
+`ftr_lookup` and `ftr_linked`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
 
 1. `find` the hidden file input (`#file`) and `file_upload` the xlsx files to it (several at once).
 2. In `javascript_tool`, POST each with jQuery (a plain `fetch` gets 403):
@@ -103,6 +112,8 @@ the settings fields; saving without it blanks the form name), then tick `#hide_o
 - `ftr tasks`: source `ftr_task_src`, target `ftr_task`, `prepopulate:true`, no `filter`.
 - `ftr cases`: source and target `ftr_case`, `update_results:true`,
   `filter:{advanced:"${stage} = 'new'"}`.
+- `ftr cases2`: source and target `ftr_case2`, `update_results:true`,
+  `filter:{advanced:"${stage} != 'closed'"}`.
 - Both: `user_id:-2, assign_data:'${assignee}', add_future:true`. Leave `filter` out rather than
   sending an empty `advanced` - an empty one stops the rule firing.
 Record the returned `tg_id`s in `state.json`. Update a rule with `/updatetaskgroup/<pid>/<tg_id>`.
@@ -132,6 +143,8 @@ whenever possible, not just on screen. Add the form to `forms/forms.py` with an 
 - Results are applied asynchronously: always poll with `wait_record`.
 - Child links (`parent_key`) are filled by the server only after the parent arrives.
 - The first tap after a page change is sometimes swallowed; retry taps that must open something.
+- The emulator can drop typed characters; `App.answer_text` reads the field back and retypes.
+- A cold start just after install can raise "isn't responding"; `Device.wait` taps Wait.
 - `ft_send_location` (tracking) and other device settings come from the organisation, see
   `/surveyKPI/myassignments` → `settings`. It is on for the test organisation. Whether the device
   tracks also depends on the flavour's `LocationRegister`: standard forces it off. The trail can only
