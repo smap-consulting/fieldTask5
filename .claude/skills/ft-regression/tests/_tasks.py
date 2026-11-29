@@ -68,16 +68,24 @@ def find_row(t, ref, scrolls=6):
 
 
 def reject(t, ref):
-    """Swipe the task away with a reason so it does not pile up on later runs."""
-    d = t.d
-    row = find_row(t, ref)
-    if not row:
-        return
-    w, _ = d.size()
-    y = row["address"].cy
-    d.swipe(int(w * 0.2), y, int(w * 0.85), y, 400)
-    reason = d.wait(rid="input_reason", timeout=15)
-    d.set_field(reason, "regression cleanup")
-    d.hide_keyboard()
-    d.tap(rid="ok")
-    time.sleep(2)
+    """Swipe the task away with a reason so it does not pile up on later runs.  Cleanup only: a miss
+    (the swipe sometimes lands as a tap and opens a form) is logged, never a failure."""
+    d, app = t.d, t.app
+    try:
+        app.tab("Tasks")
+        row = find_row(t, ref)
+        if not row:
+            return
+        w, _ = d.size()
+        y = row["address"].cy
+        d.swipe(int(w * 0.2), y, int(w * 0.85), y, 400)
+        reason = d.wait(rid="input_reason", timeout=15)
+        d.set_field(reason, "regression cleanup")
+        d.hide_keyboard()
+        d.tap(rid="ok")
+        time.sleep(2)
+    except Exception as e:
+        t.log(f"cleanup: could not reject task {ref} ({e})")
+        if not app.at_main():
+            app.discard_form()
+        app.settle()

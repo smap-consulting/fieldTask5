@@ -95,6 +95,7 @@ Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are writt
 | t37 | offline reference data | `search_local_data`: `pulldata('linked_...')` finds a record still unsent on the device |
 | t38 | organisation | Settings > Form management > Organization (password login): server and device switch to OPP and back to Smap |
 | t39 | organisation | the same with a token login (`FT_REG_TOKEN`); needs the server's `/token/api/v1/users/organisation/{org}` |
+| t40 | location tracking | max only: the trail walked on the emulator reaches `/api/v1/users/{ident}/trail`, a point near every place, timed during the walk; bad dates get 400. Needs the analyst privilege for the test user |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login.
 The test user belongs to Smap, OPP and BPS (OPP and BPS offer it no forms); t38/t39 always switch back to Smap.
@@ -184,7 +185,7 @@ whenever possible, not just on screen. Add the form to `forms/forms.py` with an 
 - A cold start just after install can raise "isn't responding"; `Device.wait` taps Wait.
 - `ft_send_location` (tracking) and other device settings come from the organisation, see
   `/surveyKPI/myassignments` → `settings`. It is on for the test organisation. Whether the device
-  tracks also depends on the flavour's `LocationRegister`: standard forces it off. The trail can only
-  be read on the server by an analyst, so after t12 on max check it in Chrome:
-  `/surveyKPI/userList` gives the user id, then `/surveyKPI/usertrail/trail?userId=<id>&startDate=<epoch ms>&endDate=<epoch ms>`;
+  tracks also depends on the flavour's `LocationRegister`: standard forces it off. t40 reads the
+  trail with basic auth from `/api/v1/users/<ident>/trail?startDate=<epoch ms>&endDate=<epoch ms>`
+  (analyst or admin; the console's `/surveyKPI/usertrail/trail` needs a browser session);
   points are Web Mercator metres (x/6378137 rad = longitude).
