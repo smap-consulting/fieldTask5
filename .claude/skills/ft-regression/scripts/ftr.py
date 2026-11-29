@@ -499,13 +499,24 @@ class App:
         if row is None:
             raise Fail(f"form {name!r} not in the Forms tab")
         d.tap(row)
-        d.wait_any({"q": {"rid": "questionholder|odk_view_container|text_container"},
-                    "end": {"rid": "save_exit_button|finalize"}}, timeout=90)
+        opts = {"q": {"rid": "questionholder|odk_view_container|text_container"},
+                "end": {"rid": "save_exit_button|finalize"},
+                "recover": {"text": "Discard"}}   # a form left open by an earlier failed test
+        label, node = d.wait_any(opts, timeout=90)
+        if label == "recover":
+            d.tap(node)
+            del opts["recover"]
+            d.wait_any(opts, timeout=90)
 
     def answer_text(self, value, index=0):
         """Type into the index-th editable field on the current page."""
         d = self.d
-        fields = [n for n in d.nodes() if n.cls.endswith("EditText")]
+        end = time.time() + 60                 # page drawing, or online lookups ("Please wait") after Next
+        while True:
+            fields = [n for n in d.nodes() if n.cls.endswith("EditText")]
+            if len(fields) > index or time.time() > end:
+                break
+            time.sleep(1)
         if len(fields) <= index:
             raise Fail("no text field on page")
         # the emulator sometimes drops typed characters; read the field back and retype
@@ -545,7 +556,7 @@ class App:
         d = self.d
         self.to_end()
         d.tap(rid="save_exit_button")
-        end = time.time() + 30
+        end = time.time() + 90   # saving reruns online lookups
         while time.time() < end:     # the activity reported mid-transition can still be the form
             time.sleep(2)
             if self.at_main() or d.has(rid="menu_gettasks"):

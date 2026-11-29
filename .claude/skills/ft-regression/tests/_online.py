@@ -2,6 +2,8 @@
 import re
 import time
 
+from ftr import Fail
+
 
 def csv_values(t, item="banana", cat="veg"):
     """Open ftr_online_csv, answer item and category; return the looked-up values on its note."""
@@ -21,13 +23,17 @@ def _note(t, parse_re, keys):
     # online lookups are answered in the background; the note fills in when the server replies
     txt, end = "", time.time() + 60
     while time.time() < end:
-        hit = [n.text.strip() for n in t.d.nodes() if n.text and re.fullmatch(parse_re, n.text.strip())]
+        prefix = parse_re.split("=")[0]
+        hit = [n.text.strip() for n in t.d.nodes() if n.text and n.text.strip().startswith(prefix)]
         if hit:
             txt = hit[0]
-            if all(re.fullmatch(parse_re, txt).groups()):
+            m = re.fullmatch(parse_re, txt)
+            if m and all(m.groups()):
                 break
         time.sleep(2)
     t.log(f"note: {txt!r}")
+    if "resolve host" in txt or "Failed to connect" in txt:
+        raise Fail(f"device could not reach the server: {txt}")
     m = re.fullmatch(parse_re, txt)
     return dict(zip(keys, m.groups())) if m else {k: "" for k in keys}
 
