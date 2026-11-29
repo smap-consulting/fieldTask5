@@ -85,11 +85,11 @@
         {
           "name": "javarosa-7.0.0-smap.jar",
           "url": "javarosa-7.0.0-smap.jar",
-          "size": 714231,
-          "sha512": "bf66fff2f4a7a44eb86704555a9eed09be9c0ae36264b097a621a56532f68badb5574eaab337eb524d36d975b9282815d141120e4db469ae0a333f39c42a724d",
-          "sha256": "f260d035fea5f08afd3fe79cf85689bab0d29bfbe48dcdbe14467d7fe467e4e9",
-          "sha1": "f7639f2a7fcb476ba034dc2b07997e07afa1d554",
-          "md5": "f0075a4ea63c98faf1d3e7c116c28cba"
+          "size": 714265,
+          "sha512": "b5b8a3c09e71e0e19bdbbcb9b06fdc2660599d57ce4859db41c932d10316e179965db1f0510731a664c5211660cdc483391e70a00a1a36e9a4c2f17c85eedc1a",
+          "sha256": "e5c6e21936d5a3523cae7f5962f4e185c6b1f586d8f7e5c618217c1abffa8ba7",
+          "sha1": "5d2e9c0013dddd997d5f3517d3362634fd29961d",
+          "md5": "c0d200509f997ad6294953e0363a4fa1"
         }
       ]
     },
@@ -164,11 +164,11 @@
         {
           "name": "javarosa-7.0.0-smap.jar",
           "url": "javarosa-7.0.0-smap.jar",
-          "size": 714231,
-          "sha512": "bf66fff2f4a7a44eb86704555a9eed09be9c0ae36264b097a621a56532f68badb5574eaab337eb524d36d975b9282815d141120e4db469ae0a333f39c42a724d",
-          "sha256": "f260d035fea5f08afd3fe79cf85689bab0d29bfbe48dcdbe14467d7fe467e4e9",
-          "sha1": "f7639f2a7fcb476ba034dc2b07997e07afa1d554",
-          "md5": "f0075a4ea63c98faf1d3e7c116c28cba"
+          "size": 714265,
+          "sha512": "b5b8a3c09e71e0e19bdbbcb9b06fdc2660599d57ce4859db41c932d10316e179965db1f0510731a664c5211660cdc483391e70a00a1a36e9a4c2f17c85eedc1a",
+          "sha256": "e5c6e21936d5a3523cae7f5962f4e185c6b1f586d8f7e5c618217c1abffa8ba7",
+          "sha1": "5d2e9c0013dddd997d5f3517d3362634fd29961d",
+          "md5": "c0d200509f997ad6294953e0363a4fa1"
         }
       ]
     },
@@ -184,11 +184,11 @@
         {
           "name": "javarosa-7.0.0-smap-sources.jar",
           "url": "javarosa-7.0.0-smap-sources.jar",
-          "size": 526247,
-          "sha512": "b740c28e121e28c51bacc02f8a97c2c17839ccddd3dd2feaa57064b484a45d2d5b18db0b9c1057bc39dcc51d994fe187f342dfb79713365d94ed24c81c727a30",
-          "sha256": "2b17a66510f51654d2b7980e90129a27b99821100216000ab4ae653b39763a33",
-          "sha1": "eddc414b955db5b4afcd7e7f650c6f04d8dbd565",
-          "md5": "5925ebf4ef64362c5af7fced736795ce"
+          "size": 526274,
+          "sha512": "0508a1bb30066cb8ad0f2d2e9acc58ef7e505412eeafe8e5a266a0c32734d6c9d9b1ec99816f105514105b93ecf58d63d62af5a460f04751c0329017dbdc3418",
+          "sha256": "250029a66854621223d5fe24371d565dba9283a818fac34fc33f8a024b5d4f3e",
+          "sha1": "6293a858bfe4124adcd712ab0eaf5d2a2c8b9de6",
+          "md5": "8ad8de19f22108265b77fb14b879ddaf"
         }
       ]
     }

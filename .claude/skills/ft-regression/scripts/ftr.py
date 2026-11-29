@@ -450,6 +450,8 @@ class App:
         """Tap refresh, wait for the result dialog, return its lines and close it.
         Returns [] when nothing changed: no dialog is shown then."""
         d = self.d
+        if not d.find(rid="menu_gettasks"):
+            self.settle()                      # a result dialog from an earlier or automatic refresh
         d.tap(rid="menu_gettasks")
         end = time.time() + timeout
         while time.time() < end:
@@ -658,6 +660,7 @@ class T:
 def discover():
     sys.path.insert(0, HERE)
     tdir = os.path.join(ROOT, "tests")
+    sys.path.insert(0, tdir)            # tests share steps through tests/_*.py
     tests = []
     for fn in sorted(os.listdir(tdir)):
         if fn.endswith(".py") and not fn.startswith("_"):

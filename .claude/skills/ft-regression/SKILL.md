@@ -50,6 +50,7 @@ To look at a screen while writing a test: `python3 scripts/ftr.py dump` (passwor
 ## Tests
 
 Round 1 (t01-t13): one test per category.  Round 2 (t14-t20): smap-specific behaviour.
+Round 3 (t21-t27): online `lookup()` / `lookup_choices()` against a CSV and another form's data.
 
 | Test | Category | Checks |
 |---|---|---|
@@ -73,6 +74,13 @@ Round 1 (t01-t13): one test per category.  Round 2 (t14-t20): smap-specific beha
 | t18 | notes | Add Comment text uploads as the record's Survey Notes |
 | t19 | server-pushed settings | `ft_delete_submitted` decides whether a sent instance's files stay on the device |
 | t20 | update existing record | a case moves new → open → closed through two rule-created update tasks; one record, same `_thread`, no task after closing |
+| t21 | remote lookup | `lookup('ftr_stock', col, key, ${q})`: value from a CSV attached to the form, read on the server |
+| t22 | remote lookup | `lookup()` with a filter expression (`#{col}`, `${q}`, `cast`) on the CSV; reruns when `${q}` changes |
+| t23 | remote lookup | `lookup(..., 'sum'/'count', 'matches')` aggregates over CSV rows |
+| t24 | remote lookup | `lookup_choices('ftr_stock', 'matches', ...)` choice list from CSV rows |
+| t25 | remote lookup | `lookup(..., 'count'/'sum', 'startswith')` over `ftr_submit` records submitted moments before, no refresh |
+| t26 | remote lookup | `lookup()` with a filter expression on `ftr_submit` data |
+| t27 | remote lookup | `lookup_choices('linked_...', 'startswith', ...)` lists exactly the matching records |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login,
 changing organisation.
@@ -84,7 +92,7 @@ as an administrator (ask the user to log in; never type their password).
 
 **Uploading forms.** `make_forms.py` skips a form whose `{ident:...}` placeholder is not in
 `state.json` yet, so upload in two passes (first everything it writes, then `ftr_launcher`,
-`ftr_lookup` and `ftr_linked`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
+`ftr_lookup`, `ftr_linked` and `ftr_online_linked`). In Chrome on `/app/fieldManager/surveyManagement.html` with the project selected:
 
 1. `find` the hidden file input (`#file`) and `file_upload` the xlsx files to it (several at once).
 2. In `javascript_tool`, POST each with jQuery (a plain `fetch` gets 403):
@@ -100,7 +108,7 @@ as an administrator (ask the user to log in; never type their password).
 3. Record idents: `/api/v1/data` as the test user lists `id`, `id_string`, `title`; write them to
    `state.json` under `forms`.
 
-**CSV attachment** (`ftr_pulldata`): upload `forms/ftr_fruit.csv` the same way, POSTing field
+**CSV attachments**: `forms/ftr_fruit.csv` to `ftr_pulldata`, `forms/ftr_stock.csv` to `ftr_online_csv`. Upload each the same way, POSTing field
 `file` to `/surveyKPI/upload/media?survey_id=<s_id>`.
 
 **Hide on device** (`ftr_hidden`): on `/edit.html?id=<s_id>` click `#m_settings` first (this fills
@@ -141,6 +149,8 @@ whenever possible, not just on screen. Add the form to `forms/forms.py` with an 
   `App.force_login_screen()` clears it.
 - After login an automatic refresh dialog covers the toolbar; `App.settle()` closes it.
 - Results are applied asynchronously: always poll with `wait_record`.
+- Online lookups answer in the background; `tests/_online.py` polls the result note. Shared test steps go in `tests/_*.py` (not run as tests).
+- Expression lookups rerun on a `${q}` change only through smap javarosa's string-literal trigger scan (`XPathConditional`); t22 fails if a javarosa upgrade drops it.
 - Child links (`parent_key`) are filled by the server only after the parent arrives.
 - The first tap after a page change is sometimes swallowed; retry taps that must open something.
 - The emulator can drop typed characters; `App.answer_text` reads the field back and retypes.

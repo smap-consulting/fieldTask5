@@ -138,4 +138,46 @@ FORMS = {
             {"list_name": "stage2", "name": "closed", "label": "Closed"},
         ],
     },
+
+    # ---- round 3: online lookups (network on, nothing downloaded first)
+    # 21-24 lookup() / lookup_choices() against a CSV attached to the form, read on the server
+    "ftr_online_csv": {
+        "survey": [
+            {"type": "text", "name": "item", "label": "Item"},
+            {"type": "text", "name": "cat", "label": "Category"},
+            {"type": "calculate", "name": "qty", "calculation": "lookup('ftr_stock', 'qty', 'name', ${item})"},
+            {"type": "calculate", "name": "big",
+             "calculation": "lookup('ftr_stock', 'name', \"#{category} = ${cat} and cast(#{qty} as integer) > 5\")"},
+            {"type": "calculate", "name": "total",
+             "calculation": "lookup('ftr_stock', 'qty', 'category', ${cat}, 'sum', 'matches')"},
+            {"type": "calculate", "name": "n",
+             "calculation": "lookup('ftr_stock', 'qty', 'category', ${cat}, 'count', 'matches')"},
+            {"type": "note", "name": "show", "label": "CSV qty=${qty} big=${big} total=${total} n=${n}"},
+            {"type": "select_one stockpick", "name": "pick", "label": "Stock item",
+             "appearance": "lookup_choices('ftr_stock', 'matches', 'category', ${cat})"},
+        ],
+        "choices": [
+            {"list_name": "stockpick", "name": "name", "label": "name"},
+        ],
+        "media": ["ftr_stock.csv"],
+    },
+    # 25-27 lookup() / lookup_choices() against ftr_submit data, including records just submitted
+    "ftr_online_linked": {
+        "survey": [
+            {"type": "text", "name": "prefix", "label": "Name prefix"},
+            {"type": "text", "name": "key", "label": "Full name"},
+            {"type": "calculate", "name": "n",
+             "calculation": "lookup('linked_{ident:ftr_submit}', 'count', 'name', ${prefix}, 'count', 'startswith')"},
+            {"type": "calculate", "name": "total",
+             "calculation": "lookup('linked_{ident:ftr_submit}', 'count', 'name', ${prefix}, 'sum', 'startswith')"},
+            {"type": "calculate", "name": "colour",
+             "calculation": "lookup('linked_{ident:ftr_submit}', 'colour', \"#{name} = ${key}\")"},
+            {"type": "note", "name": "show", "label": "Linked n=${n} total=${total} colour=${colour}"},
+            {"type": "select_one lpick", "name": "pick", "label": "Submitted name",
+             "appearance": "lookup_choices('linked_{ident:ftr_submit}', 'startswith', 'name', ${prefix})"},
+        ],
+        "choices": [
+            {"list_name": "lpick", "name": "name", "label": "name"},
+        ],
+    },
 }
