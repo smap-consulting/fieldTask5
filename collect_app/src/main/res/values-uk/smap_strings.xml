@@ -22,6 +22,11 @@
   <string name="smap_no_tasks_display"></string>
   <string name="smap_pending">: на розгляді.</string>
   <string name="smap_reject_task">Відхилити задачу</string>
+  <string name="smap_release_case">Звільнити справу</string>
+  <string name="smap_reference_removed">Посилання прибрано</string>
+  <string name="smap_reference_assigned_to">Призначено: %s</string>
+  <string name="smap_reference_unassigned">Не призначено</string>
+  <string name="smap_undo">Скасувати</string>
   <string name="smap_restore_task">Відновити задачу</string>
   <string name="smap_route_finding_inprogress">Пошук маршруту до задачі</string>
   <string name="smap_routing_network_error">Не вдалося знайти маршрут через помилку в мережі</string>
@@ -31,6 +36,7 @@
   <string name="smap_tasks_not_enabled">Задачі не увімкнено – увімкніть на екрані налаштувань</string>
   <string name="smap_forms">Форми</string>
   <string name="smap_tasks">Задачі</string>
+  <string name="smap_references">Посилання</string>
   <string name="smap_map">Мапа</string>
   <string name="smap_taskList">Список задач</string>
   <string name="smap_taskMap">Мапа задач</string>
@@ -52,7 +58,19 @@
   <string name="no_review">Ця задача завершена та не може бути переглянута</string>
   <string name="smap_add_comment">Додати коментар</string>
   <string name="smap_clear_remote_cache">Очистити віддалений кеш</string>
+  <string name="smap_server_layers">Шари із сервера</string>
+  <string name="smap_server_layers_none">Вам не призначено жодного шару</string>
+  <string name="smap_server_layers_status">Завантажено %s1 із %s2</string>
+  <string name="smap_server_layers_complete">Усі шари завантажено</string>
+  <string name="smap_server_layers_item_have">%s1: завантажено</string>
+  <string name="smap_server_layers_item_pending">%s1: не завантажено</string>
+  <string name="smap_server_layers_checking">Перевірка шарів…</string>
+  <string name="smap_server_layers_wifi">Решта шарів завантажиться, коли пристрій матиме wifi. Завантажити зараз через мобільний інтернет?</string>
+  <string name="smap_server_layers_downloading">Завантаження шарів</string>
+  <string name="smap_server_layers_done">Шари завантажено</string>
+  <string name="smap_server_layers_failed">Деякі шари не вдалося завантажити. Спроба буде повторена.</string>
   <string name="smap_new_forms">Шукати нові форми та задачі</string>
+  <string name="smap_retrying">Проблема зі з\'єднанням, повторна спроба (%1$d/%2$d)…</string>
   <string name="smap_no_forms">Немає форм для завантаження</string>
   <string name="smap_downloading">Завантаження %1$d форм</string>
   <string name="smap_submitting">Надсилання %1$d завершених опитувань</string>
@@ -69,6 +87,8 @@
   <string name="smap_unauth">Не авторизовано</string>
   <string name="smap_no_server">Сервер не вказано в налаштуваннях</string>
   <string name="smap_refresh_started">Оновлення розпочато</string>
+  <string name="smap_org_changed">Організацію змінено на %s</string>
+  <string name="smap_org_change_failed">Не вдалося змінити організацію: %s</string>
   <string name="smap_refresh_finished">Оновлення завершено</string>
   <string name="smap_server_changed">Зміни на сервері – перезавантажте сторінку, щоб оновити</string>
   <string name="smap_version_changed">Версію форми, яку ви відкриваєте, щойно оновлено. Будь ласка, закрийте та відкрийте знову.</string>
@@ -129,6 +149,19 @@
   <string name="smap_deny">Відхилити</string>
   <string name="smap_accept2">Прийняти</string>
   <string name="smap_media_download">«Не вдалося завантажити початкові дані з «%ss» у файл %s</string>
+  <string name="smap_use_token">Використовувати токен для доступу до сервера</string>
+  <string name="smap_scan_qr">Сканувати QR-код</string>
+  <string name="smap_auth_token">Токен автентифікації</string>
+  <string name="smap_invalid_auth_token">Помилка: неправильний токен</string>
+  <string name="smap_compromised">Виявлено скомпрометований пристрій - застосунок буде закрито</string>
+  <string name="smap_emulator">Застосунок не дозволено запускати на емуляторі - застосунок буде закрито</string>
+  <string name="project_settings">Налаштування</string>
+  <string name="general_preferences">Налаштування</string>
+  <string name="admin_preferences">Налаштування адміністратора</string>
+  <string name="get_geocompound">Почати складену карту</string>
+  <string name="geocompound_view_change_location">Переглянути або змінити складену карту</string>
+  <string name="geocompound_view_read_only">Переглянути складену карту</string>
+  <string name="geocompound_title">Складена карта</string>
   <string-array name="smap_kontrolid_servers">
     <item>Сервер Kontrolid Org</item>
     <item>Сервер Kontrolid Com</item>
