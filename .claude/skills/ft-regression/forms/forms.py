@@ -224,6 +224,14 @@ FORMS = {
         ],
         "settings": {"form_title": "ftr_launched2"},
     },
+    # 42 a draft reopens at the question the user was on when it was saved
+    "ftr_draftpos": {
+        "survey": [
+            {"type": "text", "name": "first", "label": "Draft question one"},
+            {"type": "text", "name": "second", "label": "Draft question two"},
+            {"type": "text", "name": "third", "label": "Draft question three"},
+        ],
+    },
     "ftr_launcher2": {
         "survey": [
             {"type": "text", "name": "parent_name", "label": "Parent name", "required": "yes"},

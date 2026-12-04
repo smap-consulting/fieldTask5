@@ -96,7 +96,8 @@ Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are writt
 | t38 | organisation | Settings > Form management > Organization (password login): server and device switch to OPP and back to Smap |
 | t39 | organisation | the same with a token login (`FT_REG_TOKEN`); needs the server's `/token/api/v1/users/organisation/{org}` |
 | t40 | location tracking | max only: the trail walked on the emulator reaches `/api/v1/users/{ident}/trail`, a point near every place, timed during the walk; bad dates get 400. Needs the analyst privilege for the test user |
-| t41 | sub-forms | a hidden calculated question added to the launched form after its launcher was downloaded is submitted with its value (the launcher's initial data does not have it); the phone opens the new version of the launched form, not the old one it still holds. The test replaces `ftr_launched2` (version 1, then `ftr_launched2_v2`) and `ftr_launcher2` on the server itself with `Server.upload_form` |
+| t41 | sub-forms | a hidden calculated question added to the launched form after its launcher was downloaded is submitted with its value (the launcher's initial data does not have it); the phone opens the new version of the launched form, not the old one it still holds. The test replaces `ftr_launched2` (version 1, then `ftr_launched2_v2`) and `ftr_launcher2` on the server itself with `Server.upload_form`. It also checks the phone keeps one current record of the launched form, with the server's version |
+| t42 | drafts | a draft saved on question three of `ftr_draftpos` reopens there from the Tasks tab, still after leaving it once without saving; finished, all answers reach the server |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login.
 The test user belongs to Smap, OPP and BPS (OPP and BPS offer it no forms); t38/t39 always switch back to Smap.
