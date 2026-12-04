@@ -184,6 +184,7 @@ public class FormSaveViewModel extends ViewModel implements MaterialProgressDial
                     }
                     String instanceFolder = formController.getInstanceFile().getParent();
                     FileUtils.purgeMediaPath(instanceFolder);
+                    au.smap.fieldTask.utilities.DraftPosition.remove(formController.getInstanceFile());     // smap
                 }
             }
         }

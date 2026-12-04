@@ -2220,7 +2220,15 @@ public class FormFillingActivity extends LocalizedActivity implements CollectCom
                                     next();
                                     formController.getFormDef().getMainInstance().isInitialize = false;
                                 } else {
-                                    // smap - go to first question instead of hierarchy (FieldTask4 behaviour)
+                                    // smap - go to the question the user was on when the draft was saved, or the
+                                    // first question instead of the hierarchy (FieldTask4 behaviour).  Not when
+                                    // restoring a form Android closed, which is already at its own position
+                                    if (startingXPath == null) {
+                                        FormIndex draftPosition = au.smap.fieldTask.utilities.DraftPosition.load(formController);
+                                        if (draftPosition != null) {
+                                            formController.jumpToIndex(draftPosition);
+                                        }
+                                    }
                                     formEntryViewModel.refresh();
                                 }  // smap
                             }

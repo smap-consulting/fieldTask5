@@ -121,6 +121,9 @@ public class SaveFormToDisk {
 
         progressListener.onProgressUpdate(getLocalizedString(Collect.getInstance(), org.odk.collect.strings.R.string.survey_saving_validating_message));
 
+        // smap - where the user is, so that a draft reopens there; taken before the answers are checked
+        String draftPosition = shouldFinalize ? null : au.smap.fieldTask.utilities.DraftPosition.current(formController);
+
         try {
             ValidationResult validationResult = formController.validateAnswers(shouldFinalize);
             if (shouldFinalize && validationResult instanceof FailedValidationResult) {
@@ -148,6 +151,8 @@ public class SaveFormToDisk {
 
             if (formController.getInstanceFile() != null) {
                 removeIndexFile(formController.getInstanceFile().getName());
+                // smap - a finalized form has no draft position
+                au.smap.fieldTask.utilities.DraftPosition.save(formController.getInstanceFile(), draftPosition);
             }
 
             saveToDiskResult.setSaveResult(saveAndExit ? SAVED_AND_EXIT : SAVED, shouldFinalize);
