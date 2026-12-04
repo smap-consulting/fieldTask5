@@ -266,22 +266,14 @@ public class MultiFormDownloaderSmap {
                 if (oldFile.exists()) {
                     FileUtils.deleteAndReport(oldFile);
                 }
-
-                // Update the form with new file path and display name
-                Form updatedForm = new Form.Builder(form)
-                        .formFilePath(formFilePath)
-                        .displayName(formInfo.get(FileUtils.TITLE))
-                        .formMediaPath(mediaPath)
-                        .build();
-                formsRepository.save(updatedForm);
             }
+
+            // The server's settings for the form, such as hiding it on the device, can change without a new version
+            form = formsRepository.save(updateFromDownload(form, formFilePath, formInfo, tasks_only, read_only,
+                    searchLocalData, source, project));
 
             uri = Uri.withAppendedPath(FormsColumns.CONTENT_URI, form.getDbId().toString());
             mediaPath = new StoragePathProvider().getAbsoluteFormFilePath(form.getFormMediaPath());
-
-            if (form.isDeleted()) {
-                formsRepository.restore(form.getDbId());
-            }
 
             return new UriResult(uri, mediaPath, false);
         }
@@ -294,15 +286,41 @@ public class MultiFormDownloaderSmap {
             uri = Uri.withAppendedPath(FormsColumns.CONTENT_URI, savedForm.getDbId().toString());
             return new UriResult(uri, mediaPath, true);
         } else {
+            // A new version of the form was downloaded over the file of the version already on the device.
+            // The record still describes the old version, so update it from the form that was downloaded
+            form = formsRepository.save(updateFromDownload(form, formFilePath, formInfo, tasks_only, read_only,
+                    searchLocalData, source, project));
+
             uri = Uri.withAppendedPath(FormsColumns.CONTENT_URI, form.getDbId().toString());
             mediaPath = new StoragePathProvider().getAbsoluteFormFilePath(form.getFormMediaPath());
 
-            if (form.isDeleted()) {
-                formsRepository.restore(form.getDbId());
-            }
-
             return new UriResult(uri, mediaPath, false);
         }
+    }
+
+    /*
+     * smap - An existing form record with the details of the form that has just been downloaded
+     * Saving it also recalculates the form's hash from the file
+     */
+    private Form updateFromDownload(Form form, String formFilePath, Map<String, String> formInfo,
+                                    boolean tasks_only, boolean read_only, boolean searchLocalData,
+                                    String source, String project) {
+        return new Form.Builder(form)
+                .formFilePath(formFilePath)
+                .displayName(formInfo.get(FileUtils.TITLE))
+                .version(formInfo.get(FileUtils.VERSION))
+                .formId(formInfo.get(FileUtils.FORMID))
+                .project(project)
+                .tasksOnly(tasks_only ? "yes" : "no")
+                .readOnly(read_only ? "yes" : "no")
+                .searchLocalData(searchLocalData ? "yes" : "no")
+                .source(source)
+                .submissionUri(formInfo.get(FileUtils.SUBMISSIONURI))
+                .base64RSAPublicKey(formInfo.get(FileUtils.BASE64_RSA_PUBLIC_KEY))
+                .autoDelete(formInfo.get(FileUtils.AUTO_DELETE))
+                .autoSend(formInfo.get(FileUtils.AUTO_SEND))
+                .deleted(false)
+                .build();
     }
 
     private Form saveNewForm(Map<String, String> formInfo, File formFile, String mediaPath,
