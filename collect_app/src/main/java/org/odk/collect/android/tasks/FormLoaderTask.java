@@ -556,6 +556,11 @@ public class FormLoaderTask extends SchedulerAsyncTaskMimic<Void, String, FormLo
             TreeElement savedRoot = XFormParser.restoreDataModel(xmlBytes, null).getRoot();
             TreeElement templateRoot = fec.getModel().getForm().getInstance().getRoot();
             templateRoot.populate(savedRoot, fec.getModel().getForm());
+
+            // populate() marks nodes that are not in the initial data as not relevant, for example questions
+            // added to the launched form after the launching form was downloaded, and they would then be left
+            // out of the submission.  formDef.initialize() applies the form's actual relevance conditions
+            restoreRelevance(templateRoot);
         } catch (Exception e) {
             Timber.e(e, "Error importing initial data for launched form");
         }

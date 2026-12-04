@@ -118,17 +118,19 @@ public class ManageForm {
 
         try {
 
+            // Only forms that have not been deleted, the most recently downloaded first, so that
+            // an older version of the form left on the phone is not used
             String selectionClause = FormsColumns.JR_FORM_ID + "=? AND "
-                    + FormsColumns.SOURCE + "=?";
+                    + FormsColumns.SOURCE + "=? AND "
+                    + FormsColumns.DELETED_DATE + " IS NULL";
 
             String [] selectionArgs = new String[] { formId, source };
-            //String [] selectionArgs = new String [1];
-            //selectionArgs[0] = formId;
             String [] proj = {FormsColumns._ID, FormsColumns.DISPLAY_NAME, FormsColumns.JR_FORM_ID,
                     FormsColumns.SUBMISSION_URI,FormsColumns.FORM_FILE_PATH};
+            String sortOrder = FormsColumns.DATE + " DESC, " + FormsColumns._ID + " DESC";
 
             final ContentResolver resolver = Collect.getInstance().getContentResolver();
-            c = resolver.query(FormsColumns.CONTENT_URI, proj, selectionClause, selectionArgs, null);
+            c = resolver.query(FormsColumns.CONTENT_URI, proj, selectionClause, selectionArgs, sortOrder);
 
             if(c.getCount() > 0) {
 
