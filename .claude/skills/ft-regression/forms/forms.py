@@ -208,4 +208,27 @@ FORMS = {
         ],
         "settings": {"search_local_data": "yes"},
     },
+    # 41 a launched form that gains a hidden calculated question after its launcher was downloaded.
+    # ftr_launched2 is uploaded as version 1; the test replaces it with ftr_launched2_v2 on the server
+    "ftr_launched2": {
+        "survey": [
+            {"type": "text", "name": "child_name", "label": "Child name 2"},
+            {"type": "text", "name": "parent_key", "label": "Parent key", "readonly": "yes"},
+        ],
+    },
+    "ftr_launched2_v2": {
+        "survey": [
+            {"type": "text", "name": "child_name", "label": "Child name 2"},
+            {"type": "text", "name": "parent_key", "label": "Parent key", "readonly": "yes"},
+            {"type": "calculate", "name": "idstring", "calculation": "concat('ID-', ${child_name})"},
+        ],
+        "settings": {"form_title": "ftr_launched2"},
+    },
+    "ftr_launcher2": {
+        "survey": [
+            {"type": "text", "name": "parent_name", "label": "Parent name", "required": "yes"},
+            {"type": "child_form", "name": "launch", "label": "Launch child",
+             "parameters": "form_identifier={ident:ftr_launched2} key_question=parent_key initial=child_name:${parent_name}"},
+        ],
+    },
 }

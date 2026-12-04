@@ -96,6 +96,7 @@ Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are writt
 | t38 | organisation | Settings > Form management > Organization (password login): server and device switch to OPP and back to Smap |
 | t39 | organisation | the same with a token login (`FT_REG_TOKEN`); needs the server's `/token/api/v1/users/organisation/{org}` |
 | t40 | location tracking | max only: the trail walked on the emulator reaches `/api/v1/users/{ident}/trail`, a point near every place, timed during the walk; bad dates get 400. Needs the analyst privilege for the test user |
+| t41 | sub-forms | a hidden calculated question added to the launched form after its launcher was downloaded is submitted with its value (the launcher's initial data does not have it); the phone opens the new version of the launched form, not the old one it still holds. The test replaces `ftr_launched2` (version 1, then `ftr_launched2_v2`) and `ftr_launcher2` on the server itself with `Server.upload_form` |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login.
 The test user belongs to Smap, OPP and BPS (OPP and BPS offer it no forms); t38/t39 always switch back to Smap.
@@ -106,6 +107,10 @@ preferences of the debug build directly.
 
 Done once; redo only if the forms are deleted or changed. Needs Chrome logged in to the dev server
 as an administrator (ask the user to log in; never type their password).
+
+Forms can also be uploaded as the test user without Chrome: `Server.upload_form(xlsx, name, project_id[, s_id])`
+posts to `/api/v1/misc/upload/surveytemplate` (basic auth; `/surveyKPI/upload` needs a browser session), adding
+the form, or replacing survey `s_id` as a new version. `ftr_launched2` and `ftr_launcher2` (t41) were added this way.
 
 **Uploading forms.** `make_forms.py` skips a form whose `{ident:...}` placeholder is not in
 `state.json` yet, so upload in two passes (first everything it writes, then `ftr_launcher`,

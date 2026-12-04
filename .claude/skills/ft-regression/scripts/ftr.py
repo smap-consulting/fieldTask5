@@ -362,6 +362,26 @@ class Server:
     def form_names(self):
         return re.findall(r"<name>([^<]*)</name>", self.get("/formList", raw=True))
 
+    def upload_form(self, xlsx_path, template_name, project_id, s_id=None):
+        """Upload an XLSForm as the test user; with s_id the survey is replaced, keeping its ident,
+        as a new version.  Returns the server's reply."""
+        boundary = "----ftr" + str(int(time.time() * 1000))
+        fields = {"templateName": template_name, "groupsurvey": "", "projectId": str(project_id),
+                  "surveyId": str(s_id) if s_id else "", "action": "replace" if s_id else "add"}
+        body = b""
+        for k, v in fields.items():
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
+        with open(xlsx_path, "rb") as fh:
+            data = fh.read()
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"tname\"; "
+                 f"filename=\"{template_name}.xlsx\"\r\nContent-Type: application/vnd.openxmlformats-"
+                 f"officedocument.spreadsheetml.sheet\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(self.base + "/api/v1/misc/upload/surveytemplate", data=body, method="POST",
+                                     headers={"Authorization": self.auth, "X-Requested-With": "XMLHttpRequest",
+                                              "Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.read().decode()
+
 
 # ---------------------------------------------------------------- app flows shared by tests
 
