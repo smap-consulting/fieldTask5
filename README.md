@@ -381,10 +381,11 @@ The complete Smap ecosystem includes multiple repositories:
 |FieldTask5    |https://github.com/smap-consulting/fieldTask5 |Mobile data collection app |
 |JavaRosa      |https://github.com/smap-consulting/javarosa   |Form processing engine     |
 |SmapServer2   |https://github.com/smap-consulting/smapserver2|Backend server & API       |
-|WebForm       |https://github.com/nap2000/webform            |Browser-based form client  |
 |SmapClient    |https://github.com/nap2000/prop-smapserver    |Administrative web client  |
 |Documentation |https://github.com/nap2000/docs               |User documentation         |
 |Tests         |https://github.com/smap-consulting/prerelease-tests |Pre-release tests    |
+
+Note: webform is now included in SmapClient and is not in a separate repository.
 
 ## Additional Resources
 
