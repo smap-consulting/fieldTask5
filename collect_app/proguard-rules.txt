@@ -17,8 +17,7 @@
 -keep class * extends androidx.fragment.app.Fragment{}
 
 # smap - TaskSpecWorker instantiates these by name with Class.forName, so every scheduled
-# task in the app breaks at runtime, silently, if one is shrunk away or renamed.  Currently
-# safe only because -dontobfuscate is set below, which is easily removed by accident.
+# task in the app breaks at runtime, silently, if one is shrunk away or renamed.
 -keep class * implements org.odk.collect.async.TaskSpec { <init>(); }
 
 -keep class * implements org.javarosa.core.util.externalizable.Externalizable {
@@ -31,9 +30,11 @@
 # Make sure TaskSpecs are kept as they are instantiated via reflection
 -keep public class * implements org.odk.collect.async.TaskSpec { *; }
 
-# smap - keep names.  Upstream removed this in v2026.4.0 but smap parses server JSON with Gson
-# into classes across modules (e.g. MediaFile in a task refresh) which fail silently when renamed
--dontobfuscate
+# smap - obfuscation is on (Play requires it) but smap parses JSON with Gson into classes that
+# fail silently when renamed, so keep every smap name plus the non-smap classes Gson fills in.
+# Any new Gson target outside au.smap.** needs a rule here (or @SerializedName on its fields).
+-keep class au.smap.** { *; }
+-keep class org.javarosa.core.model.SelectChoice { <fields>; }
 
 # recommended okhttp rules
 # https://github.com/square/okhttp#r8--proguard
