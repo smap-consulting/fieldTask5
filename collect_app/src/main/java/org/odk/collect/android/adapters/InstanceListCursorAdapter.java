@@ -54,7 +54,9 @@ public class InstanceListCursorAdapter extends SimpleCursorAdapter {
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                onItemClickListener.onItemClick(view, position);
+                if (onItemClickListener != null) {     // smap - HistoryActivity sets no listener
+                    onItemClickListener.onItemClick(view, position);
+                }
             }
         });
 

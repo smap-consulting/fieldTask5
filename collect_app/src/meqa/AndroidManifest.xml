@@ -7,5 +7,10 @@
         tools:replace="android:usesCleartextTraffic,android:allowBackup"
         android:usesCleartextTraffic="false"
         android:allowBackup="false">
+
+        <!-- smap - No background location in this variant, so nothing to restart after a reboot -->
+        <receiver
+            android:name="au.smap.fieldTask.receivers.BootReceiver"
+            tools:node="remove" />
     </application>
 </manifest>

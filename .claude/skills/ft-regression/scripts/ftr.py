@@ -13,7 +13,7 @@ Device steps run here, against the emulator only.  Server setup (uploading forms
 creating tasks) is done by Claude through Chrome or MCP and recorded in
 state.json; see SKILL.md.  Server checks read /api/v1/data as the test user.
 """
-import base64, importlib.util, json, os, re, shlex, subprocess, sys, time, traceback
+import base64, glob, importlib.util, json, os, re, shlex, subprocess, sys, time, traceback
 import urllib.request, urllib.error, urllib.parse
 import xml.etree.ElementTree as ET
 
@@ -89,6 +89,59 @@ def setup(build=True):
         sys.exit("install failed: " + out[-500:])
     grant_permissions(ser)
     print(f"ready: {FLAVOUR} ({pkg}) on {ser}")
+
+
+# Classes Gson fills in that are outside au.smap.** (everything in au.smap.** is checked anyway).
+# Add one here when a new Gson target appears, together with its keep rule in proguard-rules.txt.
+GSON_TARGETS = ["org.javarosa.core.model.SelectChoice", "org.odk.collect.forms.MediaFile"]
+
+
+def check_mapping(gradle, build=True):
+    """Check the R8 mapping of a release build: obfuscation is on, and no smap class or Gson target
+    had a class or field renamed (Gson matches JSON keys to field names, so a rename fails silently)."""
+    variant = gradle + "Release"
+    task = "minify" + variant[0].upper() + variant[1:] + "WithR8"
+    if build:
+        print(f"building {task} ...", flush=True)
+        r = subprocess.run(["./gradlew", "-q", ":collect_app:" + task], cwd=REPO, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("build failed:\n" + (r.stderr or r.stdout)[-3000:])
+    mapping = os.path.join(REPO, "collect_app", "build", "outputs", "mapping", variant, "mapping.txt")
+    if not os.path.exists(mapping):
+        sys.exit(f"no R8 mapping at {mapping}; run without --no-build")
+    renamed = kept = 0
+    problems, seen, cls = [], set(), None
+    with open(mapping) as f:
+        for line in f:
+            m = re.match(r"^(\S+) -> (\S+):$", line)
+            if m:
+                orig, new = m.groups()
+                renamed += orig != new
+                kept += orig == new
+                watched = (orig.startswith("au.smap.") and "ExternalSynthetic" not in orig) or orig in GSON_TARGETS
+                cls = orig if watched else None
+                if watched:
+                    seen.add(orig)
+                    if orig != new:
+                        problems.append(f"class {orig} renamed to {new}")
+                continue
+            if cls:
+                fm = re.match(r"^\s+(?!\d)[\w.$\[\]<>]+ ([\w$]+) -> ([\w$]+)$", line)
+                if fm and fm.group(1) != fm.group(2):
+                    problems.append(f"field {cls}.{fm.group(1)} renamed to {fm.group(2)}")
+    print(f"{variant}: {renamed} classes renamed, {kept} kept", flush=True)
+    if renamed == 0:
+        problems.append("nothing renamed: obfuscation is off (-dontobfuscate in collect_app/proguard-rules.txt?)")
+    for c in GSON_TARGETS:
+        if c not in seen:
+            problems.append(f"{c} not in the mapping (removed by R8?)")
+    if not any(c.startswith("au.smap.fieldTask.utilities.KeyValueString") for c in seen):
+        problems.append("au.smap.fieldTask.utilities.KeyValueString not in the mapping")
+    for p in problems[:40]:
+        print("FAIL " + p)
+    if problems:
+        sys.exit(f"{len(problems)} problem(s)")
+    print(f"PASS: obfuscated; {len(seen)} smap/Gson classes keep their class and field names")
 
 
 PERMISSIONS = ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS"]
@@ -768,6 +821,11 @@ def main():
             sys.exit("setup needs --flavour standard|max")
         set_flavour(flavour)
         setup(build)
+        return
+    if cmd == "mapping":
+        if len(args) < 2:
+            sys.exit("mapping needs a gradle flavour, e.g. mapping meqa")
+        check_mapping(args[1], build)
         return
     tests = discover()
     if cmd == "list":

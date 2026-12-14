@@ -88,6 +88,8 @@
   <string name="smap_unauth">No autorizado: es posible que no tenga el privilegio de  \\"enumerador\\"</string>
   <string name="smap_no_server">No se ha especificado el servidor en Configuración</string>
   <string name="smap_refresh_started">Iniciando actualización</string>
+  <string name="smap_org_changed">La organización cambió a%s</string>
+  <string name="smap_org_change_failed">No se pudo cambiar la organización:%s</string>
   <string name="smap_refresh_finished">Actualizado</string>
   <string name="smap_server_changed">Actualizar - Hay Novedades</string>
   <string name="smap_version_changed">La versión del formulario que usted esta abriendo No es la más actualizada. Favor cerrar y volver a abrirla.</string>

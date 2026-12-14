@@ -45,6 +45,32 @@ failure give the assertion and look at `out/<flavour>/<test>.png`.
 Flavour differences the tests know about: max shows a location disclosure (accepted by
 `App.settle()`) and tracks the user; standard never tracks, so t12 skips there.
 
+**Obfuscation (release builds).** Play builds are shrunk and renamed by R8; Gson then fails
+silently on any class it fills in whose class or field names were renamed (keep rules in
+`collect_app/proguard-rules.txt`). The tests run the debug build, which R8 does not touch, and a
+debuggable build is not renamed either, so release names are checked from the R8 mapping instead:
+
+```bash
+python3 scripts/ftr.py mapping meqa              # any gradle flavour; builds minify<Flavour>ReleaseWithR8
+python3 scripts/ftr.py mapping meqa --no-build   # check the mapping of the last release build
+```
+
+It fails if nothing was renamed (obfuscation off), or if any class or field under `au.smap.**` or in
+`GSON_TARGETS` (`scripts/ftr.py`: `SelectChoice`, `MediaFile`) was renamed. A new Gson target outside
+`au.smap.**` needs a keep rule and an entry in `GSON_TARGETS`. Run it before each Play release.
+
+Gson targets and the tests that exercise them on the device (normal debug runs):
+
+| Gson target | Test |
+|---|---|
+| saved users (`KeyValueString`, offline login) | t43 |
+| task refresh `TaskResponse` (tasks, forms, settings, reference surveys) | t02, t04, t35 |
+| `InstanceXML` (update existing record) | t05 |
+| remote `lookup()` (`HashMap`) | t07, t21 |
+| reference survey columns (`SmapReferencesDao`) | t15 |
+| `search()` choices (`SelectChoice`) | t16, t27 |
+| projects (`JsonProject`), every login | t01 |
+
 To look at a screen while writing a test: `python3 scripts/ftr.py dump` (password fields are masked).
 
 ## Tests
@@ -98,6 +124,7 @@ Round 4 (t28-t37): more FieldTask features. From round 4 on, new tests are writt
 | t40 | location tracking | max only: the trail walked on the emulator reaches `/api/v1/users/{ident}/trail`, a point near every place, timed during the walk; bad dates get 400. Needs the analyst privilege for the test user |
 | t41 | sub-forms | a hidden calculated question added to the launched form after its launcher was downloaded is submitted with its value (the launcher's initial data does not have it); the phone opens the new version of the launched form, not the old one it still holds. The test replaces `ftr_launched2` (version 1, then `ftr_launched2_v2`) and `ftr_launcher2` on the server itself with `Server.upload_form`. It also checks the phone keeps one current record of the launched form, with the server's version |
 | t42 | drafts | a draft saved on question three of `ftr_draftpos` reopens there from the Tasks tab, still after leaving it once without saving; finished, all answers reach the server |
+| t43 | login | saved users JSON keeps the names `key`/`value`; with a different user in the prefs, an offline login works from the saved list and a wrong password is refused |
 
 Not covered (cannot run on the emulator or needs other setup): NFC, push notifications, QR login.
 The test user belongs to Smap, OPP and BPS (OPP and BPS offer it no forms); t38/t39 always switch back to Smap.
